@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#00ffff">
+  <title>Gittle - オフライン</title>
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      font-family: system-ui, sans-serif;
+      background: #f7fbf1;
+      color: #1a1c18;
+      text-align: center;
+      padding: 24px;
+    }
+    button {
+      margin-top: 16px;
+      padding: 12px 24px;
+      border: none;
+      border-radius: 999px;
+      background: #00ffff;
+      color: #ffffff;
+      font-size: 16px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Gittle</h1>
+    <p>現在オフラインです。ネットワーク接続を確認して再試行してください。</p>
+    <button onclick="location.reload()">再読み込み</button>
+  </main>
+</body>
+</html>

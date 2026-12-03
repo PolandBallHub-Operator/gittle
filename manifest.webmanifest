@@ -1,0 +1,96 @@
+{
+  "id": "/gittle/",
+  "name": "Gittle",
+  "short_name": "gittle",
+  "description": "Gittle is a playful GitHub explorer: search repositories and developers, meet random developers, and keep your favorites. It is a single static HTML file built with MateCha (Matecha Expressive Web), a Material 3 Expressive UI library.",
+  "lang": "ja",
+  "dir": "ltr",
+  "start_url": "/gittle/",
+  "scope": "/gittle/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f7fbf1",
+  "theme_color": "#00ffff",
+  "categories": [
+    "productivity",
+    "utilities"
+  ],
+  "prefer_related_applications": false,
+  "launch_handler": {
+    "route_to": "existing-client",
+    "navigate_existing_client": "always"
+  },
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "./icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "./screenshots/screenshot-1.png",
+      "sizes": "1220x2257",
+      "type": "image/png",
+      "form_factor": "narrow"
+    },
+    {
+      "src": "./screenshots/screenshot-2.png",
+      "sizes": "1220x2249",
+      "type": "image/png",
+      "form_factor": "narrow"
+    },
+    {
+      "src": "./screenshots/screenshot-3.png",
+      "sizes": "1220x2245",
+      "type": "image/png",
+      "form_factor": "narrow"
+    },
+    {
+      "src": "./screenshots/screenshot-4.png",
+      "sizes": "1220x2240",
+      "type": "image/png",
+      "form_factor": "narrow"
+    },
+    {
+      "src": "./screenshots/screenshot-5.png",
+      "sizes": "1220x2249",
+      "type": "image/png",
+      "form_factor": "narrow"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Gittle を開く",
+      "short_name": "gittle",
+      "url": "/gittle/",
+      "icons": [
+        {
+          "src": "./icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ],
+      "description": "アプリを起動"
+    }
+  ]
+}

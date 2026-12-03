@@ -1,0 +1,2665 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gittle — GitHubをもっと楽しく！開発者とであおう</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+<meta name="theme-color" content="#00ffff">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js');
+    });
+  }
+</script>
+  <script type="module" src="https://cdn.jsdelivr.net/gh/PolandBallHub-Operator/mateui-expressive@main/matecha-3.9.5-all.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+    }
+    .app-shell {
+      display: flex;
+      width: 100%;
+      min-height: 100vh;
+    }
+    .desktop-rail {
+      display: none;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      flex-shrink: 0;
+      z-index: 10;
+    }
+    .main-column {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-width: 0;
+      min-height: 100vh;
+    }
+    .content-area {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      padding: 16px;
+      width: 100%;
+      max-width: 1080px;
+      margin: 0 auto;
+      flex: 1;
+      padding-bottom: 96px;
+    }
+    .mobile-nav {
+      display: block;
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 20;
+    }
+    .fab-floating {
+      position: fixed;
+      right: 16px;
+      bottom: 92px;
+      z-index: 15;
+    }
+    .card-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      width: 100%;
+    }
+    .row-between {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .row-start {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .col-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+    }
+    .code-viewer {
+      margin: 0;
+      width: 100%;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+    .hidden {
+      display: none !important;
+    }
+    @media (min-width: 840px) {
+      .desktop-rail {
+        display: flex;
+      }
+      .mobile-nav {
+        display: none;
+      }
+      .content-area {
+        padding: 24px;
+        padding-bottom: 32px;
+      }
+      .fab-floating {
+        right: 28px;
+        bottom: 28px;
+      }
+      .card-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    body { background: var(--md-sys-color-surface); color: var(--md-sys-color-on-surface); font-family: var(--md-ref-typeface-plain, Inter), "Noto Sans JP", system-ui, sans-serif; }
+    .hero { position: relative; overflow: hidden; border-radius: 28px; padding: 20px; color: var(--md-sys-color-on-primary-container);
+      background: linear-gradient(135deg, var(--md-sys-color-primary-container), var(--md-sys-color-tertiary-container)); }
+    .hero::before { content: ""; position: absolute; width: 280px; height: 280px; right: -80px; top: -120px; border-radius: 42% 58% 55% 45%;
+      background: radial-gradient(circle, var(--md-sys-color-primary) 0, transparent 68%); opacity: .22; animation: drift 14s ease-in-out infinite alternate; pointer-events: none; }
+    .hero > * { position: relative; }
+    .hero-title { font-size: 22px; font-weight: 600; letter-spacing: -.01em; }
+    .xp-row { display: flex; align-items: center; gap: 12px; margin-top: 14px; flex-wrap: wrap; }
+    .xp-row md-linear-progress { flex: 1; min-width: 120px; }
+    .spin { animation: spin .7s var(--mate-spring-fast, cubic-bezier(.34,1.56,.64,1)); }
+    .card-grid > * { animation: rise .45s var(--mate-spring-fast, cubic-bezier(.34,1.56,.64,1)) backwards; animation-delay: calc(var(--i, 0) * 35ms);
+      transition: transform .3s var(--mate-spring-fast, cubic-bezier(.34,1.56,.64,1)); }
+    .card-grid > *:hover { transform: translateY(-3px) scale(1.01); }
+    .lang { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; padding: 0 4px; }
+    .lang-dot { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
+    .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; width: 100%; }
+    .sw { padding: 12px 10px; border-radius: 16px; font-size: 12px; font-weight: 500; min-height: 52px; }
+    .seed-dot { width: 40px; height: 40px; border-radius: 50%; border: 3px solid transparent; outline: 1px solid var(--md-sys-color-outline-variant);
+      cursor: pointer; padding: 0; transition: transform .25s var(--mate-spring-fast, cubic-bezier(.34,1.56,.64,1)), border-radius .25s; }
+    .seed-dot:hover { transform: scale(1.12); }
+    .seed-dot.on { border-color: var(--md-sys-color-surface); outline: 3px solid var(--md-sys-color-primary); border-radius: 14px; }
+    .seed-pick { display: inline-flex; align-items: center; gap: 10px; font-family: monospace; }
+    .seed-pick input { width: 44px; height: 44px; border: 0; padding: 0; background: none; cursor: pointer; }
+    .confetti { position: fixed; width: 8px; height: 12px; border-radius: 2px; z-index: 1000; pointer-events: none; animation: pop 1.2s cubic-bezier(.1,.7,.3,1) forwards; }
+    @keyframes pop { to { transform: translate(var(--dx), calc(var(--dy) + 140px)) rotate(var(--rot)); opacity: 0; } }
+    @keyframes rise { from { opacity: 0; transform: translateY(14px) scale(.97); } }
+    @keyframes spin { from { transform: rotate(-360deg) scale(.6); } }
+    @keyframes drift { to { transform: translate(-40px, 50px) rotate(40deg); } }
+    @media (prefers-reduced-motion: reduce) { .hero::before, .card-grid > *, .spin { animation: none; } }
+
+    .fab-2 { position: fixed; right: 16px; bottom: 164px; z-index: 15; }
+    .langbar { display: flex; height: 10px; border-radius: 6px; overflow: hidden; gap: 2px; width: 100%; }
+    .langbar i { display: block; height: 100%; }
+    .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; margin-top: 8px; }
+    .sheet-body { max-height: 72vh; overflow: auto; padding: 0 24px 24px; display: flex; flex-direction: column; gap: 14px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .qprev { font-family: monospace; font-size: 13px; padding: 10px 12px; border-radius: 12px; background: var(--md-sys-color-surface-container-high); word-break: break-all; }
+    .wizard { position: fixed; inset: 0; z-index: 200; display: flex; flex-direction: column; overflow: hidden; color: var(--md-sys-color-on-surface);
+      padding: max(20px, env(safe-area-inset-top)) 22px max(24px, env(safe-area-inset-bottom)); background: var(--md-sys-color-surface); }
+    .wizard > * { position: relative; z-index: 1; }
+    .wz-top { display: flex; justify-content: space-between; }
+    .wz-pages { position: relative; flex: 1; }
+    .wz-page { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: 14px; padding-bottom: 12px;
+      opacity: 0; transform: translateX(48px); pointer-events: none; transition: opacity .35s, transform .55s cubic-bezier(.28,1.35,.48,1); }
+    .wz-page.past { transform: translateX(-48px); }
+    .wz-page.on { opacity: 1; transform: none; pointer-events: auto; }
+    .wz-page h1 { margin: 0; font-size: clamp(40px, 13vw, 68px); font-weight: 600; line-height: 1.1; }
+    .wz-page p { margin: 0; opacity: .8; }
+    .wz-bottom { display: flex; flex-direction: column; gap: 16px; align-items: center; }
+    .wz-dots { display: flex; gap: 8px; } .wz-dots i { width: 8px; height: 8px; border-radius: 4px; background: var(--md-sys-color-outline-variant); transition: width .3s; }
+    .wz-dots i.on { width: 26px; background: var(--md-sys-color-primary); }
+    .wz-page h1 { color: var(--md-sys-color-primary); }
+    @media (prefers-reduced-motion: reduce) { .wizard::before, .wizard::after, .wz-page { transition: none; } }
+
+    md-segmented-button-set { display: inline-flex; width: fit-content; max-width: 100%; align-self: flex-start; flex: 0 0 auto; }
+    md-segmented-button { flex: 0 0 auto; min-width: 0; }
+    .sec-title { font-size: 18px; font-weight: 600; color: var(--md-sys-color-primary); margin-top: 8px; }
+    .hero { border-radius: 36px; } .hero-title { font-size: 28px; }
+    .hero::before { animation: morph 9s ease-in-out infinite alternate, drift 14s ease-in-out infinite alternate; }
+    @keyframes morph { 50% { border-radius: 62% 38% 30% 70% / 60% 30% 70% 40%; } to { border-radius: 30% 70% 70% 30% / 30% 30% 70% 70%; } }
+    .card-grid > *, .content-area > md-card { border-radius: 28px; }
+    md-filled-button, md-filled-tonal-button, md-outlined-button, md-text-button, md-elevated-button, md-fab, md-icon-button { transform: none !important; }
+    .about-av { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; transition: border-radius .35s var(--mate-spring-fast, cubic-bezier(.34,1.56,.64,1)); }
+    .about-av:hover { border-radius: 22px; }
+    .no-anim *, .no-anim *::before, .no-anim *::after { animation: none !important; transition: none !important; }
+    .acc-head { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; padding: 28px 0 8px; }
+    .acc-head md-avatar { zoom: 2.4; margin-bottom: 14px; }
+    .acc-name { font-size: 26px; font-weight: 600; }
+    .login-ov { position: fixed; inset: 0; z-index: 300; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0,0,0,.45); }
+    .login-shell { width: min(1100px, 100%); height: min(640px, 100%); border-radius: 48px; padding: 24px 28px; display: flex; flex-direction: column; gap: 16px;
+      background: var(--md-sys-color-surface-container); box-shadow: 0 12px 48px rgba(0,0,0,.35); }
+    .login-card { flex: 1; overflow: auto; border-radius: 32px; padding: 32px; display: grid; grid-template-columns: 1fr 1fr; gap: 32px; align-content: start; background: var(--md-sys-color-surface); }
+    .login-card h1 { margin: 20px 0 0; font-size: clamp(30px, 5vw, 48px); font-weight: 400; line-height: 1.2; }
+    .login-right { display: flex; flex-direction: column; gap: 12px; padding-top: 24px; }
+    .login-foot { display: flex; justify-content: flex-end; }
+    @media (max-width: 700px) { .login-card { grid-template-columns: 1fr; gap: 8px; } .login-shell { border-radius: 32px; padding: 16px; } }
+    .pick-list md-list-item .chk { opacity: 0; } .pick-list md-list-item[selected] .chk { opacity: 1; }
+    .pick-list md-list-item[selected] { background: var(--md-sys-color-secondary-container); border-radius: 28px; }
+    .webpage { width: 100%; background: #fff; color: #1f1f1f; border-radius: 28px; padding: 24px; line-height: 1.8; font-size: 15px; }
+    .webpage h1 { font-size: 22px; margin: 0 0 8px; } .webpage h2 { font-size: 17px; margin: 20px 0 4px; } .webpage p, .webpage li { margin: 4px 0; }
+    .emb-drop { width: 100%; border: 2px dashed var(--md-sys-color-outline); border-radius: 28px; padding: 32px 16px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+    .emb-drop.over, .drag-dock.over { background: var(--md-sys-color-primary-container); border-color: var(--md-sys-color-primary); }
+    .emb-prev { width: 100%; max-width: 440px; height: 210px; border: 0; border-radius: 28px; }
+    .drag-dock { position: fixed; left: 50%; bottom: 104px; transform: translateX(-50%) !important; z-index: 250; display: flex; align-items: center; gap: 8px; padding: 18px 28px; border-radius: 28px;
+      background: var(--md-sys-color-surface-container-high); color: var(--md-sys-color-on-surface); border: 2px dashed var(--md-sys-color-primary); box-shadow: 0 8px 28px rgba(0,0,0,.3); }
+    .lp { display: none; flex: 1; overflow: auto; border-radius: 32px; }
+    .show-policy .lp { display: block; } .show-policy .login-card { display: none; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <md-navigation-rail id="navRail" class="desktop-rail">
+      <md-fab slot="fab" size="small" label="設定" aria-label="設定" id="railDiscoverFab">
+        <md-icon slot="icon">settings</md-icon>
+      </md-fab>
+      <md-navigation-rail-item id="rail-explore" label="さがす" active>
+        <md-icon slot="inactive-icon">search</md-icon>
+        <md-icon slot="active-icon">search</md-icon>
+      </md-navigation-rail-item>
+      <md-navigation-rail-item id="rail-devs" label="開発者">
+        <md-icon slot="inactive-icon">group</md-icon>
+        <md-icon slot="active-icon">group</md-icon>
+      </md-navigation-rail-item>
+      <md-navigation-rail-item id="rail-saved" label="お気に入り">
+        <md-icon slot="inactive-icon">bookmarks</md-icon>
+        <md-icon slot="active-icon">bookmarks</md-icon>
+      </md-navigation-rail-item>
+      <md-navigation-rail-item id="rail-account" label="マイ">
+        <md-icon slot="inactive-icon">account_circle</md-icon>
+        <md-icon slot="active-icon">account_circle</md-icon>
+      </md-navigation-rail-item>
+    </md-navigation-rail>
+
+    <div class="main-column">
+      <md-top-app-bar id="topBar" headline="Gittle" subtitle="GitHubをもっと楽しく！開発者とであおう">
+        <md-icon-button id="btnLang" aria-label="言語">
+          <md-icon>translate</md-icon>
+        </md-icon-button>
+        <md-tooltip for="btnLang">言語</md-tooltip>
+        <md-icon-button id="btnSettings" aria-label="設定">
+          <md-icon>settings</md-icon>
+        </md-icon-button>
+        <md-tooltip for="btnSettings">設定</md-tooltip>
+      </md-top-app-bar>
+
+      <md-linear-progress id="globalProgress" indeterminate wavy class="hidden" style="width:100%"></md-linear-progress>
+
+      <!-- VIEW 1: EXPLORE (SEARCH REPOS & USERS) -->
+      <main id="view-explore" class="content-area">
+        <section class="hero">
+          <div class="row-between">
+            <div class="col-stack">
+              <span class="hero-title" id="heroGreet"></span>
+              <span>リポジトリも開発者も、条件を組み合わせてさがせます</span>
+            </div>
+            <md-assist-chip id="lvlChip" label="Lv.1"><md-icon slot="icon">military_tech</md-icon></md-assist-chip>
+          </div>
+          <div class="row-start" style="margin-top:12px">
+            <md-filled-tonal-button id="heroRoll"><md-icon slot="icon" id="heroRollIcon">casino</md-icon>ランダムな開発者</md-filled-tonal-button>
+            <md-outlined-button id="heroRepo"><md-icon slot="icon">auto_awesome</md-icon>ランダムなリポジトリ</md-outlined-button>
+          </div>
+          <md-carousel id="devCarousel" variant="multi-browse" style="width:100%;height:140px;margin-top:16px"></md-carousel>
+        </section>
+
+        <md-search-bar id="exploreSearchBar" size="l" placeholder="リポジトリや開発者を検索 (例: react, octocat, stars:>5000)" style="width:100%"></md-search-bar>
+        <md-search-view id="exploreSearchView" anchor="exploreSearchBar">
+          <md-icon slot="leading-icon">search</md-icon>
+          <md-list flat id="sugList"></md-list>
+        </md-search-view>
+        <md-assist-chip id="advChip" class="hidden" label="条件"><md-icon slot="icon">filter_alt_off</md-icon></md-assist-chip>
+
+        <div class="row-between">
+          <md-segmented-button-set id="exploreTypeSet" variant="outlined">
+            <md-segmented-button id="segRepos" selected label="リポジトリ"></md-segmented-button>
+            <md-segmented-button id="segUsers" label="ユーザー / Org"></md-segmented-button>
+          </md-segmented-button-set>
+
+          <md-outlined-select id="exploreSortSelect" label="並び替え">
+            <md-select-option value="best" selected>
+              <div slot="headline">ベストマッチ</div>
+            </md-select-option>
+            <md-select-option value="stars">
+              <div slot="headline">スター数順</div>
+            </md-select-option>
+            <md-select-option value="updated">
+              <div slot="headline">最近更新された順</div>
+            </md-select-option>
+          </md-outlined-select>
+        </div>
+
+        <md-chip-set id="exploreFilterChips" style="display:flex;flex-wrap:wrap;gap:8px">
+          <md-filter-chip data-mod="language:typescript" label="TypeScript"></md-filter-chip>
+          <md-filter-chip data-mod="language:python" label="Python"></md-filter-chip>
+          <md-filter-chip data-mod="language:rust" label="Rust"></md-filter-chip>
+          <md-filter-chip data-mod="language:go" label="Go"></md-filter-chip>
+          <md-filter-chip data-mod="stars:>1000" label="Stars > 1000"></md-filter-chip>
+          <md-filter-chip data-mod="topic:ai" label="AI / ML"></md-filter-chip>
+        </md-chip-set>
+
+        <div class="row-between">
+          <span id="exploreResultTitle">注目のリポジトリ</span>
+          <span id="exploreResultCount"></span>
+        </div>
+
+        <div id="exploreLoading" class="hidden" style="display:flex;justify-content:center;padding:32px">
+          <md-loading-indicator contained></md-loading-indicator>
+        </div>
+
+        <div id="exploreResults" class="card-grid"></div>
+      </main>
+
+      <!-- VIEW 2: DEVELOPERS DISCOVERY -->
+      <main id="view-devs" class="content-area hidden">
+        <md-search-bar id="devSearchBar" placeholder="開発者名・キーワードで検索 (例: octocat, torvalds, location:Tokyo)" style="width:100%"></md-search-bar>
+
+        <md-chip-set id="devPresetChips" style="display:flex;flex-wrap:wrap;gap:8px">
+          <md-assist-chip data-query="followers:>10000" label="人気開発者">
+            <md-icon slot="icon">trending_up</md-icon>
+          </md-assist-chip>
+          <md-assist-chip data-query="location:Japan followers:>500" label="日本の開発者">
+            <md-icon slot="icon">location_on</md-icon>
+          </md-assist-chip>
+          <md-assist-chip data-query="type:org followers:>5000" label="Organization">
+            <md-icon slot="icon">corporate_fare</md-icon>
+          </md-assist-chip>
+          <md-assist-chip data-query="language:rust followers:>1000" label="Rustacean">
+            <md-icon slot="icon">memory</md-icon>
+          </md-assist-chip>
+          <md-assist-chip data-query="language:typescript followers:>2000" label="TypeScript開発者">
+            <md-icon slot="icon">code</md-icon>
+          </md-assist-chip>
+        </md-chip-set>
+
+        <div class="row-between">
+          <span id="devResultTitle">開発者ディレクトリ</span>
+          <span id="devResultCount"></span>
+        </div>
+
+        <div id="devLoading" class="hidden" style="display:flex;justify-content:center;padding:32px">
+          <md-loading-indicator contained></md-loading-indicator>
+        </div>
+
+        <div id="devResults" class="card-grid"></div>
+      </main>
+
+      <!-- VIEW 3: SAVED / BOOKMARKS -->
+      <main id="view-saved" class="content-area hidden">
+        <div class="row-between">
+          <span>保存した開発者</span>
+          <span id="savedDevsCount">0件</span>
+        </div>
+        <md-list id="savedDevsList" style="width:100%"></md-list>
+
+        <div class="row-between" style="margin-top:8px">
+          <span>保存したリポジトリ</span>
+          <span id="savedReposCount">0件</span>
+        </div>
+        <md-list id="savedReposList" style="width:100%"></md-list>
+      </main>
+
+      <!-- VIEW: MY ACCOUNT -->
+      <main id="view-account" class="content-area hidden">
+        <div class="acc-head">
+          <md-avatar id="accAvatar" tone="lavender"></md-avatar>
+          <strong class="acc-name" id="accName">ゲスト</strong>
+          <span id="accSub">ログインするとスターやおすすめが見られます</span>
+          <p id="accBio" style="margin:0"></p>
+          <div class="row-start" style="justify-content:center">
+            <md-outlined-button id="accPrimary"><md-icon slot="icon" id="accPrimaryIcon">login</md-icon><span id="accPrimaryLbl">GitHubでログイン</span></md-outlined-button>
+            <md-filled-tonal-button id="accNewRepo"><md-icon slot="icon">add</md-icon>新しいリポジトリ</md-filled-tonal-button>
+            <md-text-button id="accLogout" class="hidden">ログアウト</md-text-button>
+          </div>
+          <div id="accStats" class="row-start" style="justify-content:center"></div>
+        </div>
+        <div id="accMain" class="col-stack hidden" style="gap:16px;width:100%">
+          <span class="sec-title">Organization</span>
+          <md-chip-set id="accOrgs" style="display:flex;flex-wrap:wrap;gap:8px"></md-chip-set>
+          <span class="sec-title">フォロー中の開発者</span>
+          <md-chip-set id="accFollow" style="display:flex;flex-wrap:wrap;gap:8px"></md-chip-set>
+          <span class="sec-title">スターしたリポジトリ</span>
+          <div id="accStars" class="card-grid"></div>
+          <span class="sec-title">あなたへのおすすめ</span>
+          <div id="accRec" class="card-grid"></div>
+          <span class="sec-title">最近更新してない！</span>
+          <md-list id="accStale" style="width:100%"></md-list>
+        </div>
+        <span class="sec-title">ツール</span>
+        <md-list style="width:100%">
+          <md-list-item type="button" id="accSetEmbed"><md-icon slot="start">code</md-icon><div slot="headline">埋め込みコード</div><div slot="supporting-text">プロフィール・リポジトリ紹介</div><md-icon slot="actions">chevron_right</md-icon></md-list-item>
+        </md-list>
+      </main>
+
+      <main id="view-embed" class="content-area hidden">
+        <div id="embDrop" class="emb-drop"><md-icon>drag_pan</md-icon><strong>ここにドラッグ＆ドロップ</strong><span>ユーザー・リポジトリのカード、または GitHub の URL</span></div>
+        <div class="row-start" style="width:100%;flex-wrap:nowrap"><md-outlined-text-field id="embInput" label="ユーザー名 / owner/repo / URL" style="flex:1;min-width:0"></md-outlined-text-field><md-filled-button id="embGen">生成</md-filled-button></div>
+        <div id="embOut" class="col-stack hidden" style="width:100%;gap:12px">
+          <iframe id="embPrev" class="emb-prev" sandbox="allow-popups allow-popups-to-escape-sandbox" title="preview"></iframe>
+          <pre id="embCode" class="code-viewer" style="max-height:200px"></pre>
+          <div class="row-start"><md-filled-tonal-button id="embCopy"><md-icon slot="icon">content_copy</md-icon>iframeコードをコピー</md-filled-tonal-button><md-outlined-button id="embCopyHtml">HTMLのみコピー</md-outlined-button></div>
+          <span>埋め込みは静的なカードです。取得済みの情報だけを使い、CDN や GitHub API は使いません。</span>
+        </div>
+      </main>
+
+      <main id="view-privacy" class="content-area hidden">
+        <article class="webpage">
+          <h1>プライバシーポリシー</h1><p>Gittle（以下「本アプリ」）は、GitHub の公開情報を検索・閲覧するためのアプリです。</p>
+          <h2>1. 収集する情報</h2><p>本アプリは開発者のサーバーに情報を送信・保存しません。</p>
+          <h2>2. 端末に保存される情報</h2><ul><li>設定（テーマ、言語など）</li><li>お気に入り、検索履歴、経験値</li><li>入力した Personal Access Token とログイン表示用のプロフィール</li></ul><p>これらはブラウザの localStorage にのみ保存されます。</p>
+          <h2>3. 外部サービス</h2><ul><li>GitHub API（データ取得。トークンは GitHub への認証にのみ使用）</li><li>avatars.githubusercontent.com（アイコン画像）</li><li>jsDelivr（UIライブラリ MateCha の配信）</li></ul>
+          <h2>4. 削除</h2><p>「アプリを初期化」で、保存されたすべての情報を削除できます。</p>
+          <h2>5. お問い合わせ</h2><p>開発者の GitHub（PolandBallHub-Operator）までご連絡ください。</p>
+        </article>
+      </main>
+
+      <!-- SUB-VIEW 4: USER DETAIL (/users/{username} & /users/{username}/repos) -->
+      <main id="view-user-detail" class="content-area hidden">
+        <md-card variant="tonal" style="padding:20px;width:100%">
+          <div class="row-between">
+            <div class="row-start">
+              <md-avatar id="udAvatar" tone="lavender"></md-avatar>
+              <div class="col-stack">
+                <strong id="udName">Loading...</strong>
+                <span id="udLogin">@username</span>
+              </div>
+            </div>
+            <div class="row-start">
+              <md-icon-button id="udEmbed" aria-label="埋め込み"><md-icon>code</md-icon></md-icon-button>
+              <md-icon-button id="udShare" aria-label="共有"><md-icon>share</md-icon></md-icon-button>
+              <md-toggle-button id="udSaveBtn" variant="filled">お気に入り</md-toggle-button>
+              <md-outlined-button id="udOpenGitHub" target="_blank">
+                <svg slot="icon" viewBox="0 0 16 16" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+                GitHub
+              </md-outlined-button>
+            </div>
+          </div>
+
+          <p id="udBio" style="margin:12px 0"></p>
+
+          <md-chip-set id="udMetaChips" style="display:flex;flex-wrap:wrap;gap:8px"></md-chip-set>
+
+          <div class="row-start" style="margin-top:16px">
+            <md-card variant="filled" style="padding:12px;flex:1;min-width:96px">
+              <div class="col-stack">
+                <span>フォロワー</span>
+                <strong id="udFollowers">0</strong>
+              </div>
+            </md-card>
+            <md-card variant="filled" style="padding:12px;flex:1;min-width:96px">
+              <div class="col-stack">
+                <span>フォロー中</span>
+                <strong id="udFollowing">0</strong>
+              </div>
+            </md-card>
+            <md-card variant="filled" style="padding:12px;flex:1;min-width:96px">
+              <div class="col-stack">
+                <span>公開リポジトリ</span>
+                <strong id="udPublicRepos">0</strong>
+              </div>
+            </md-card>
+          </div>
+        </md-card>
+
+        <div class="row-between">
+          <span>公開リポジトリ一覧</span>
+          <md-outlined-select id="udRepoSort" label="ソート">
+            <md-select-option value="updated" selected>
+              <div slot="headline">最終更新日</div>
+            </md-select-option>
+            <md-select-option value="stars">
+              <div slot="headline">スター数</div>
+            </md-select-option>
+            <md-select-option value="name">
+              <div slot="headline">名前順</div>
+            </md-select-option>
+          </md-outlined-select>
+        </div>
+
+        <md-list id="udRepoList" style="width:100%"></md-list>
+      </main>
+
+      <!-- SUB-VIEW 5: REPOSITORY DETAIL (/repos/{owner}/{repo}, /issues, /releases/latest, /contents/{path}) -->
+      <main id="view-repo-detail" class="content-area hidden">
+        <md-card variant="tonal" style="padding:20px;width:100%">
+          <div class="row-between">
+            <div class="row-start">
+              <md-avatar id="rdOwnerAvatar" tone="soft"></md-avatar>
+              <div class="col-stack">
+                <strong id="rdFullName">owner/repo</strong>
+                <span id="rdOwnerLink" style="cursor:pointer">開発者プロフィールを見る</span>
+              </div>
+            </div>
+            <div class="row-start">
+              <md-icon-button id="rdEmbed" aria-label="埋め込み"><md-icon>code</md-icon></md-icon-button>
+              <md-icon-button id="rdShare" aria-label="共有"><md-icon>share</md-icon></md-icon-button>
+              <md-toggle-button id="rdSaveBtn" variant="filled">保存</md-toggle-button>
+              <md-outlined-button id="rdOpenGitHub" target="_blank">
+                <svg slot="icon" viewBox="0 0 16 16" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+                GitHub
+              </md-outlined-button>
+            </div>
+          </div>
+
+          <p id="rdDescription" style="margin:12px 0"></p>
+
+          <md-chip-set id="rdStatsChips" style="display:flex;flex-wrap:wrap;gap:8px"></md-chip-set>
+        </md-card>
+
+        <md-tabs id="rdTabs" style="width:100%">
+          <md-primary-tab id="tabInfo" active>概要・リンク</md-primary-tab>
+          <md-primary-tab id="tabCode">ファイル・コード</md-primary-tab>
+          <md-primary-tab id="tabIssues">Issue / PR</md-primary-tab>
+          <md-primary-tab id="tabRelease">最新リリース</md-primary-tab>
+        </md-tabs>
+
+        <!-- TAB 1: CONTENTS -->
+        <div id="rdPanelInfo" class="col-stack" style="width:100%;gap:16px">
+          <md-card variant="outlined" style="padding:16px;width:100%">
+            <div class="col-stack" style="gap:12px">
+              <strong>クローン / ダウンロード</strong>
+              <md-segmented-button-set id="cloneSet" variant="outlined">
+                <md-segmented-button data-v="https" label="HTTPS" selected></md-segmented-button>
+                <md-segmented-button data-v="ssh" label="SSH"></md-segmented-button>
+                <md-segmented-button data-v="cli" label="GitHub CLI"></md-segmented-button>
+                <md-segmented-button data-v="zip" label="ZIP"></md-segmented-button>
+              </md-segmented-button-set>
+              <pre id="cloneValue" class="code-viewer"></pre>
+              <div class="row-start">
+                <md-filled-tonal-button id="cloneCopy"><md-icon slot="icon">content_copy</md-icon>コピー</md-filled-tonal-button>
+                <md-outlined-button id="cloneCmd">git clone コマンドをコピー</md-outlined-button>
+              </div>
+            </div>
+          </md-card>
+          <strong>リンク</strong>
+          <md-list id="rdLinks" style="width:100%"></md-list>
+          <strong>トピック</strong>
+          <md-chip-set id="rdTopics" style="display:flex;flex-wrap:wrap;gap:8px"></md-chip-set>
+          <strong>使用言語</strong>
+          <div id="rdLangs" style="width:100%"></div>
+          <strong>コントリビューター</strong>
+          <div id="rdContribs" class="row-start"></div>
+        </div>
+
+        <div id="rdPanelCode" class="col-stack hidden" style="width:100%">
+          <div class="row-between">
+            <md-chip-set id="rdBreadcrumbs" style="display:flex;flex-wrap:wrap;gap:6px"></md-chip-set>
+            <md-text-button id="rdUpDirBtn" class="hidden">
+              <md-icon slot="icon">arrow_upward</md-icon>
+              上の階層へ
+            </md-text-button>
+          </div>
+          <md-list id="rdContentsList" style="width:100%"></md-list>
+          <md-card id="rdFileCard" variant="outlined" class="hidden" style="padding:16px;width:100%">
+            <div class="row-between" style="margin-bottom:12px">
+              <strong id="rdFileName">README.md</strong>
+              <md-text-button id="rdCloseFileBtn">
+                <md-icon slot="icon">close</md-icon>
+                閉じる
+              </md-text-button>
+            </div>
+            <md-divider></md-divider>
+            <pre id="rdFileContent" class="code-viewer" style="margin-top:12px"></pre>
+          </md-card>
+        </div>
+
+        <!-- TAB 2: ISSUES / PR -->
+        <div id="rdPanelIssues" class="col-stack hidden" style="width:100%">
+          <div class="row-between">
+            <md-segmented-button-set id="rdIssueStateSet" variant="outlined">
+              <md-segmented-button id="issOpen" selected label="Open"></md-segmented-button>
+              <md-segmented-button id="issClosed" label="Closed"></md-segmented-button>
+              <md-segmented-button id="issAll" label="All"></md-segmented-button>
+            </md-segmented-button-set>
+            <span id="rdIssueCount"></span>
+          </div>
+          <md-list id="rdIssuesList" style="width:100%"></md-list>
+        </div>
+
+        <!-- TAB 3: LATEST RELEASE -->
+        <div id="rdPanelRelease" class="col-stack hidden" style="width:100%">
+          <div id="rdReleaseContainer" class="col-stack" style="width:100%"></div>
+        </div>
+      </main>
+
+      <!-- SUB-VIEW 6: SETTINGS ACTIVITY -->
+      <main id="view-settings" class="content-area hidden">
+        <md-list style="width:100%">
+          <md-list-item type="button" id="sNavTheme"><md-icon slot="start">palette</md-icon><div slot="headline">外観とテーマ</div><div slot="supporting-text">配色・モード</div><md-icon slot="actions">chevron_right</md-icon></md-list-item>
+          <md-list-item type="button" id="sNavLang"><md-icon slot="start">translate</md-icon><div slot="headline">言語</div><div slot="supporting-text">日本語 / English</div><md-icon slot="actions">chevron_right</md-icon></md-list-item>
+          <md-list-item id="sAnimItem"><md-icon slot="start">animation</md-icon><div slot="headline">アニメーション</div><div slot="supporting-text">動きの演出</div><md-switch id="setAnim" slot="end" selected></md-switch></md-list-item>
+          <md-list-item type="button" id="sNavApi"><md-icon slot="start">key</md-icon><div slot="headline">GitHub API 設定</div><div slot="supporting-text">トークンとレート制限</div><md-icon slot="actions">chevron_right</md-icon></md-list-item>
+          <md-list-item type="button" id="sNavData"><md-icon slot="start">database</md-icon><div slot="headline">データ管理</div><div slot="supporting-text">お気に入り・初期化</div><md-icon slot="actions">chevron_right</md-icon></md-list-item>
+          <md-list-item type="button" id="sNavAbout"><md-icon slot="start">info</md-icon><div slot="headline">このアプリの情報</div><div slot="supporting-text">開発者・UIライブラリ</div><md-icon slot="actions">chevron_right</md-icon></md-list-item>
+          <md-list-item type="button" id="sNavEmbed"><md-icon slot="start">code</md-icon><div slot="headline">埋め込みコード</div><div slot="supporting-text">プロフィール・リポジトリ紹介</div><md-icon slot="actions">chevron_right</md-icon></md-list-item>
+          <md-list-item type="button" id="sNavPrivacy"><md-icon slot="start">policy</md-icon><div slot="headline">プライバシーポリシー</div><div slot="supporting-text">データの扱い</div><md-icon slot="actions">chevron_right</md-icon></md-list-item>
+        </md-list>
+      </main>
+      <main id="view-set-lang" class="content-area hidden"><div id="langSet" class="pick-list"><md-list><md-list-item type="button" data-v="ja"><div slot="headline">日本語</div><md-icon slot="end" class="chk">check</md-icon></md-list-item><md-list-item type="button" data-v="en"><div slot="headline">English</div><md-icon slot="end" class="chk">check</md-icon></md-list-item></md-list></div></main>
+      <main id="view-set-theme" class="content-area hidden">
+        <md-list style="width:100%">
+          <md-list-item><md-icon slot="start">colorize</md-icon><div slot="headline">シード色</div><div slot="supporting-text" id="ceSeedHex"></div><label slot="end" class="seed-pick"><input type="color" id="ceSeedInput" aria-label="seed"></label></md-list-item>
+          <md-list-item type="button" id="ceShuffle"><md-icon slot="start">shuffle</md-icon><div slot="headline">ランダム配色</div><md-icon slot="actions">chevron_right</md-icon></md-list-item>
+          <md-list-item type="button" id="ceReset"><md-icon slot="start">restart_alt</md-icon><div slot="headline">配色をリセット</div><md-icon slot="actions">chevron_right</md-icon></md-list-item>
+        </md-list>
+        <span class="sec-title">スキーム</span>
+        <div id="ceVariantSet" class="pick-list"><md-list><md-list-item type="button" data-v="tonal"><div slot="headline">トーナル</div><md-icon slot="end" class="chk">check</md-icon></md-list-item><md-list-item type="button" data-v="expressive"><div slot="headline">エクスプレッシブ</div><md-icon slot="end" class="chk">check</md-icon></md-list-item><md-list-item type="button" data-v="vibrant"><div slot="headline">ビビッド</div><md-icon slot="end" class="chk">check</md-icon></md-list-item><md-list-item type="button" data-v="mono"><div slot="headline">GH gray</div><div slot="supporting-text">Material You モノクローム</div><md-icon slot="end" class="chk">check</md-icon></md-list-item></md-list></div>
+        <span class="sec-title">モード</span>
+        <div id="ceDarkSet" class="pick-list"><md-list><md-list-item type="button" data-v="light"><div slot="headline">ライト</div><md-icon slot="end" class="chk">check</md-icon></md-list-item><md-list-item type="button" data-v="dark"><div slot="headline">ダーク</div><md-icon slot="end" class="chk">check</md-icon></md-list-item><md-list-item type="button" data-v="auto"><div slot="headline">自動</div><md-icon slot="end" class="chk">check</md-icon></md-list-item></md-list></div>
+        <span class="sec-title">ハーモニー</span><div id="ceHarmony" class="row-start"></div>
+        <span class="sec-title">プリセット</span><div id="cePresets" class="row-start"></div>
+        <span class="sec-title">配色ロール</span><div id="ceSwatches" class="swatches"></div>
+        <md-list style="width:100%">
+          <md-list-item><md-icon slot="start">face</md-icon><div slot="headline">開発者のアイコン色でテーマを染める</div><md-switch id="ceTint" slot="end"></md-switch></md-list-item>
+          <md-list-item><md-icon slot="start">celebration</md-icon><div slot="headline">紙吹雪エフェクト</div><md-switch id="ceConfetti" slot="end"></md-switch></md-list-item>
+        </md-list>
+      </main>
+      <main id="view-set-api" class="content-area hidden"><md-card variant="outlined" style="padding:16px;width:100%">
+          <div class="col-stack" style="width:100%">
+            <span>Personal Access Token (任意)</span>
+            <span id="rateLimitStatus">未設定時は1時間あたり60リクエストまで利用可能です。</span>
+            <md-outlined-text-field id="githubTokenInput" label="GitHub Token (ghp_...)" type="password" style="width:100%">
+              <md-icon slot="leading-icon">key</md-icon>
+            </md-outlined-text-field>
+            <div class="row-start">
+              <md-filled-button id="saveTokenBtn">トークンを保存</md-filled-button>
+              <md-outlined-button id="clearTokenBtn">クリア</md-outlined-button>
+            </div>
+          </div>
+        </md-card></main>
+      <main id="view-set-data" class="content-area hidden"><md-list style="width:100%">
+          <md-list-item type="button" id="clearSavedDataItem">
+            <md-icon slot="start">delete_sweep</md-icon>
+            <div slot="headline">お気に入りデータをすべて削除</div>
+            <div slot="supporting-text">保存済みの開発者・リポジトリをリセット</div>
+            <md-icon slot="actions">chevron_right</md-icon>
+          </md-list-item>
+          <md-list-item type="button" id="redoSetupItem">
+            <md-icon slot="start">auto_fix_high</md-icon>
+            <div slot="headline">セットアップをやり直す</div>
+            <md-icon slot="actions">chevron_right</md-icon>
+          </md-list-item>
+          <md-list-item type="button" id="resetAllItem">
+            <md-icon slot="start">restart_alt</md-icon>
+            <div slot="headline">アプリを初期化</div>
+            <div slot="supporting-text">設定・トークン・お気に入りをすべて削除</div>
+            <md-icon slot="actions">chevron_right</md-icon>
+          </md-list-item>
+        </md-list></main>
+      <main id="view-set-about" class="content-area hidden"><md-card variant="outlined" style="padding:16px;width:100%">
+          <div class="row-start" style="margin-bottom:8px">
+            <img class="about-av" src="https://avatars.githubusercontent.com/u/274172333?v=4" width="64" height="64" alt="DeveloperTangle">
+            <div class="col-stack"><strong>DeveloperTangle</strong><span>Gittle の開発者</span></div>
+          </div>
+          <md-list>
+            <md-list-item type="link" href="https://github.com/PolandBallHub-Operator" target="_blank"><svg slot="start" viewBox="0 0 16 16" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><div slot="headline">PolandBallHub-Operator (DeveloperTangle)</div><div slot="supporting-text">開発者の GitHub</div></md-list-item>
+            <md-list-item type="link" href="https://github.com/Matecha-Expressive" target="_blank"><svg slot="start" viewBox="0 0 16 16" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><div slot="headline">Matecha-Expressive</div><div slot="supporting-text">UI ライブラリ (GitHub)</div></md-list-item>
+            <md-list-item type="link" href="https://matecha-expressive.github.io/matecha-purejs/" target="_blank"><md-icon slot="start">public</md-icon><div slot="headline">Matecha Expressive Web</div><div slot="supporting-text">UI ライブラリのサイト</div></md-list-item>
+          </md-list>
+        </md-card></main>
+    </div>
+
+    <md-fab id="filterFab" class="fab-2" label="条件検索" aria-label="条件検索"><md-icon slot="icon">tune</md-icon></md-fab>
+    <md-fab id="mobileDiscoverFab" class="fab-floating" label="設定" aria-label="設定">
+      <md-icon slot="icon">settings</md-icon>
+    </md-fab>
+
+    <md-navigation-bar id="navBar" class="mobile-nav">
+      <md-navigation-tab id="tab-explore" label="さがす" active>
+        <md-icon slot="inactive-icon">search</md-icon>
+        <md-icon slot="active-icon">search</md-icon>
+      </md-navigation-tab>
+      <md-navigation-tab id="tab-devs" label="開発者">
+        <md-icon slot="inactive-icon">group</md-icon>
+        <md-icon slot="active-icon">group</md-icon>
+      </md-navigation-tab>
+      <md-navigation-tab id="tab-saved" label="お気に入り">
+        <md-icon slot="inactive-icon">bookmarks</md-icon>
+        <md-icon slot="active-icon">bookmarks</md-icon>
+      </md-navigation-tab>
+      <md-navigation-tab id="tab-account" label="マイ">
+        <md-icon slot="inactive-icon">account_circle</md-icon>
+        <md-icon slot="active-icon">account_circle</md-icon>
+      </md-navigation-tab>
+    </md-navigation-bar>
+  </div>
+
+  <md-bottom-sheet id="filterSheet">
+    <div class="sheet-body" id="filterBody">
+      <h3 style="margin:0;font-weight:500">条件検索</h3>
+      <div class="qprev" id="fPreview"></div>
+      <strong>リポジトリ</strong>
+      <span>キーワードの検索範囲</span>
+      <md-segmented-button-set id="fIn" variant="outlined" multiselect>
+        <md-segmented-button data-v="name" label="名前"></md-segmented-button>
+        <md-segmented-button data-v="description" label="説明"></md-segmented-button>
+        <md-segmented-button data-v="readme" label="README"></md-segmented-button>
+      </md-segmented-button-set>
+      <div class="grid2">
+        <md-outlined-select id="fLang" label="言語"></md-outlined-select>
+        <md-outlined-select id="fLicense" label="ライセンス"></md-outlined-select>
+        <md-outlined-text-field id="fStarsMin" type="number" label="スター 最小"></md-outlined-text-field>
+        <md-outlined-text-field id="fStarsMax" type="number" label="スター 最大"></md-outlined-text-field>
+        <md-outlined-text-field id="fForksMin" type="number" label="フォーク 最小"></md-outlined-text-field>
+        <md-outlined-select id="fUpdated" label="最終更新"></md-outlined-select>
+        <md-outlined-text-field id="fTopic" label="トピック (空白区切り)"></md-outlined-text-field>
+        <md-outlined-text-field id="fOwner" label="ユーザー / Org 名"></md-outlined-text-field>
+      </div>
+      <md-switch-bar id="fForks" label="フォークも含める"></md-switch-bar>
+      <md-switch-bar id="fNoArch" label="アーカイブ済みを除く"></md-switch-bar>
+      <md-switch-bar id="fGfi" label="good first issue がある"></md-switch-bar>
+      <md-switch-bar id="fHelp" label="help wanted がある"></md-switch-bar>
+      <md-switch-bar id="fTemplate" label="テンプレートのみ"></md-switch-bar>
+      <div class="grid2">
+        <md-outlined-select id="fSort" label="並び替え"></md-outlined-select>
+        <md-segmented-button-set id="fOrder" variant="outlined">
+          <md-segmented-button data-v="desc" label="降順" selected></md-segmented-button>
+          <md-segmented-button data-v="asc" label="昇順"></md-segmented-button>
+        </md-segmented-button-set>
+      </div>
+      <strong>開発者</strong>
+      <div class="grid2">
+        <md-outlined-text-field id="fLocation" label="場所 (例: Tokyo)"></md-outlined-text-field>
+        <md-outlined-text-field id="fFollowers" type="number" label="フォロワー 最小"></md-outlined-text-field>
+      </div>
+      <div class="row-start">
+        <md-filled-button id="fApply"><md-icon slot="icon">search</md-icon>この条件で検索</md-filled-button>
+        <md-text-button id="fReset">条件をクリア</md-text-button>
+      </div>
+    </div>
+  </md-bottom-sheet>
+
+  <div id="wizard" class="wizard hidden" style="--s:0">
+    <div class="wz-top">
+      <md-icon-button id="wzSkip" aria-label="スキップ"><md-icon>skip_next</md-icon></md-icon-button>
+      <md-icon-button id="wzInfo" aria-label="Gittleについて"><md-icon>info</md-icon></md-icon-button>
+    </div>
+    <div class="wz-pages">
+      <section class="wz-page on"><h1 id="wzHello">こんにちは</h1><md-assist-chip id="wzLang" label="日本語 (日本)"><md-icon slot="icon">language</md-icon></md-assist-chip></section>
+      <section class="wz-page"><h1>色を選ぼう</h1><p>あとから設定でいつでも変えられます</p><div id="wzSeeds" class="row-start"></div>
+        <div class="row-start"><md-filter-chip id="wzGhGray" label="GH gray"></md-filter-chip><span>シックなGithubファン向け</span></div>
+        <md-segmented-button-set id="wzMode" variant="outlined">
+          <md-segmented-button data-v="light" label="ライト"></md-segmented-button>
+          <md-segmented-button data-v="dark" label="ダーク"></md-segmented-button>
+          <md-segmented-button data-v="auto" label="自動"></md-segmented-button>
+        </md-segmented-button-set></section>
+      <section class="wz-page"><h1>何をさがす？</h1><p>好きなものを選ぶと、おすすめに反映されます</p><md-chip-set id="wzInterests" style="display:flex;flex-wrap:wrap;gap:8px"></md-chip-set></section>
+      <section class="wz-page"><svg viewBox="0 0 16 16" width="64" height="64" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><h1>GitHubにログイン</h1><p>任意です。PATで本人確認すると、マイ画面が使えます</p><div class="row-start"><md-filled-tonal-button id="wzLogin"><md-icon slot="icon">login</md-icon>ログイン</md-filled-tonal-button><span id="wzLoginStat"></span></div></section>
+      <section class="wz-page"><h1>準備完了！</h1><p>さっそく、気になるものをさがしましょう</p></section>
+    </div>
+    <div class="wz-bottom">
+      <div class="wz-dots" id="wzDots"></div>
+      <div class="row-start" style="width:100%;flex-wrap:nowrap">
+        <md-text-button id="wzBack" class="hidden">戻る</md-text-button>
+        <md-filled-tonal-button id="wzNext" block><md-icon>arrow_forward</md-icon></md-filled-tonal-button>
+      </div>
+    </div>
+  </div>
+
+  <md-bottom-sheet id="shareSheet">
+    <div style="padding:0 24px 24px">
+      <h3 id="shareTitle" style="margin:0 0 8px;font-weight:500">共有</h3>
+      <md-list flat>
+        <md-list-item type="button" id="shCopy" dialog-action="close"><md-icon slot="start">link</md-icon><div slot="headline">リンクをコピー</div></md-list-item>
+        <md-list-item type="button" id="shMd" dialog-action="close"><md-icon slot="start">markdown</md-icon><div slot="headline">Markdownでコピー</div></md-list-item>
+        <md-list-item type="button" id="shOpen" dialog-action="close"><md-icon slot="start">open_in_new</md-icon><div slot="headline">GitHubで開く</div></md-list-item>
+        <md-list-item type="button" id="shRoll" dialog-action="close"><md-icon slot="start">casino</md-icon><div slot="headline">もう一人と出会う</div></md-list-item>
+      </md-list>
+    </div>
+  </md-bottom-sheet>
+
+  <md-top-popup id="rollPopup" duration="3500">
+    <md-icon slot="icon">auto_awesome</md-icon>
+    <div slot="headline" id="rollHeadline"></div>
+    <span id="rollBody"></span>
+  </md-top-popup>
+
+  <div id="dragDock" class="drag-dock hidden"><md-icon>code</md-icon>ここにドロップで埋め込みコードをコピー</div>
+
+  <div id="loginDialog" class="login-ov hidden">
+    <div class="login-shell">
+      <div><md-text-button id="accCancel"><md-icon slot="icon">arrow_back</md-icon>戻る</md-text-button></div>
+      <div class="login-card">
+        <div><svg  viewBox="0 0 16 16" width="64" height="64" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><h1>GitHubにログイン</h1></div>
+        <div class="login-right">
+          <md-outlined-text-field id="accToken" type="password" label="Personal Access Token (ghp_...)" style="width:100%"><md-icon slot="leading-icon">key</md-icon></md-outlined-text-field>
+          <span>本人確認のみに使います。書き込み権限は不要です。</span>
+          <div><md-text-button id="accHelp">トークンの作成方法</md-text-button></div>
+        </div>
+      </div>
+      <article class="webpage lp" id="loginPolicy"></article>
+      <div class="login-foot" style="justify-content:space-between"><md-text-button id="accPolicy">プライバシーポリシー</md-text-button><md-filled-button id="accLoginBtn">次へ</md-filled-button></div>
+    </div>
+  </div>
+
+  <md-dialog id="confirmResetDialog">
+    <div slot="headline">アプリを初期化しますか？</div>
+    <div slot="content">設定、トークン、ログイン情報、お気に入りがすべて削除されます。</div>
+    <div slot="actions">
+      <md-text-button id="cancelResetBtn">キャンセル</md-text-button>
+      <md-filled-button id="confirmResetBtn">初期化する</md-filled-button>
+    </div>
+  </md-dialog>
+
+  <!-- CONFIRM CLEAR DIALOG -->
+  <md-dialog id="confirmClearDialog">
+    <div slot="headline">お気に入りを削除しますか？</div>
+    <div slot="content">保存したすべての開発者とリポジトリが削除されます。</div>
+    <div slot="actions">
+      <md-text-button id="cancelClearBtn">キャンセル</md-text-button>
+      <md-filled-button id="confirmClearBtn">削除する</md-filled-button>
+    </div>
+  </md-dialog>
+
+  <script>
+    (function () {
+      const storage = {
+        mem: {},
+        get(key, fallback) {
+          try {
+            const raw = window.localStorage.getItem(key);
+            return raw ? JSON.parse(raw) : fallback;
+          } catch (e) {
+            return key in this.mem ? this.mem[key] : fallback;
+          }
+        },
+        set(key, value) {
+          this.mem[key] = value;
+          try {
+            window.localStorage.setItem(key, JSON.stringify(value));
+          } catch (e) {}
+        }
+      };
+
+      const state = {
+        activeTab: 'explore',
+        viewStack: ['explore'],
+        exploreMode: 'repos', // 'repos' | 'users'
+        exploreQuery: '',
+        exploreModifiers: new Set(),
+        exploreSort: 'best',
+        devQuery: 'followers:>10000',
+        currentUser: null,
+        currentUserRepos: [],
+        currentRepo: null,
+        currentPath: '',
+        currentIssueState: 'open',
+        savedUsers: storage.get('gittle_saved_users', []),
+        savedRepos: storage.get('gittle_saved_repos', []),
+        token: storage.get('gittle_token', ''),
+        me: storage.get('gittle_me', null),
+        seed: storage.get('gittle_seed', '#2b6cb0'),
+        dark: storage.get('gittle_dark', false),
+        lang: storage.get('gittle_lang', (navigator.language || 'ja').toLowerCase().startsWith('ja') ? 'ja' : 'en'),
+        variant: storage.get('gittle_variant', 'expressive'),
+        mode: storage.get('gittle_mode', storage.get('gittle_dark', false) ? 'dark' : 'light'),
+        xp: storage.get('gittle_xp', 0),
+        confetti: storage.get('gittle_confetti', true),
+        tint: storage.get('gittle_tint', false),
+        share: null,
+        cloneKind: 'https',
+        interests: storage.get('gittle_interests', []),
+        recent: storage.get('gittle_recent', []),
+        adv: { in: [], lang: '', starsMin: '', starsMax: '', forksMin: '', updated: '', license: '', topic: '', owner: '', forks: false, noArch: false, gfi: false, help: false, template: false, sort: '', order: 'desc', location: '', followers: '' }
+      };
+
+      const featuredDevs = [
+        'octocat', 'torvalds', 'gaearon', 'yyx990803', 'sindresorhus',
+        'tj', 'antfu', 'BurntSushi', 'dtolnay', 'mattn', 'kazupon', 'mizchi'
+      ];
+
+      function notify(msg) {
+        if (window.MateCha && typeof window.MateCha.toast === 'function') {
+          window.MateCha.toast(TR(msg));
+        }
+      }
+
+      function setLoading(isLoading) {
+        const bar = document.getElementById('globalProgress');
+        if (bar) bar.classList.toggle('hidden', !isLoading);
+      }
+
+      async function ghFetch(endpoint) {
+        const headers = {
+          'Accept': 'application/vnd.github+json'
+        };
+        if (state.token) {
+          headers['Authorization'] = `Bearer ${state.token}`;
+        }
+        const res = await fetch(`https://api.github.com${endpoint}`, { headers });
+        const remaining = res.headers.get('X-RateLimit-Remaining');
+        const limit = res.headers.get('X-RateLimit-Limit');
+        if (remaining !== null && limit !== null) {
+          const rlEl = document.getElementById('rateLimitStatus');
+          if (rlEl) rlEl.textContent = `API残り回数: ${remaining} / ${limit} 回`;
+        }
+        if (!res.ok) {
+          if (res.status === 403 || res.status === 429) {
+            throw new Error('GitHub APIのレート制限に達しました。設定画面からトークンを入力すると制限が緩和されます。');
+          }
+          if (res.status === 404) {
+            throw new Error('該当するデータが見つかりませんでした (404)');
+          }
+          throw new Error(`APIエラー (${res.status})`);
+        }
+        return res.json();
+      }
+
+      function formatNumber(num) {
+        if (num == null) return '0';
+        if (num >= 1000000) return (num / 1000000).toFixed(1) + 'M';
+        if (num >= 1000) return (num / 1000).toFixed(1) + 'k';
+        return String(num);
+      }
+
+      function decodeBase64Utf8(base64Str) {
+        try {
+          const clean = base64Str.replace(/\s/g, '');
+          const binary = atob(clean);
+          const bytes = new Uint8Array(binary.length);
+          for (let i = 0; i < binary.length; i++) {
+            bytes[i] = binary.charCodeAt(i);
+          }
+          return new TextDecoder('utf-8').decode(bytes);
+        } catch (e) {
+          return 'バイナリファイルまたはデコードできない形式です。GitHub上で直接ご確認ください。';
+        }
+      }
+
+      function updateNavSelection(tabName) {
+        ['explore', 'devs', 'saved', 'account'].forEach(name => {
+          const railItem = document.getElementById(`rail-${name}`);
+          const tabItem = document.getElementById(`tab-${name}`);
+          if (railItem) {
+            if (name === tabName) railItem.setAttribute('active', '');
+            else railItem.removeAttribute('active');
+          }
+          if (tabItem) {
+            if (name === tabName) tabItem.setAttribute('active', '');
+            else tabItem.removeAttribute('active');
+          }
+        });
+      }
+
+      function showView(viewName, pushStack = true) {
+        const allViews = ['explore', 'devs', 'saved', 'account', 'set-lang', 'set-theme', 'set-api', 'set-data', 'set-about', 'embed', 'privacy', 'user-detail', 'repo-detail', 'settings'];
+        allViews.forEach(v => {
+          const el = document.getElementById(`view-${v}`);
+          if (el) el.classList.toggle('hidden', v !== viewName);
+        });
+
+        if (pushStack) {
+          const top = state.viewStack[state.viewStack.length - 1];
+          if (top !== viewName) state.viewStack.push(viewName);
+        }
+
+        const topBar = document.getElementById('topBar');
+        const bs = document.getElementById('btnSettings'); if (bs) bs.classList.toggle('hidden', viewName !== 'account');
+        const ff = document.getElementById('filterFab'); if (ff) ff.classList.toggle('hidden', viewName !== 'explore');
+        const mobileFab = document.getElementById('mobileDiscoverFab');
+        const isMainTab = ['explore', 'devs', 'saved', 'account'].includes(viewName);
+
+        if (mobileFab) {
+          mobileFab.classList.toggle('hidden', !isMainTab || viewName === 'account');
+        }
+
+        if (isMainTab) {
+          state.activeTab = viewName;
+          updateNavSelection(viewName);
+          topBar.removeAttribute('back');
+          if (viewName === 'explore') {
+            topBar.setAttribute('headline', 'Gittle');
+            topBar.setAttribute('subtitle', 'GitHubをもっと楽しく！開発者とであおう');
+          } else if (viewName === 'devs') {
+            topBar.setAttribute('headline', '開発者とであう');
+            topBar.setAttribute('subtitle', '世界中のエンジニア・Organizationを探索');
+          } else if (viewName === 'saved') {
+            topBar.setAttribute('headline', 'お気に入り');
+            topBar.setAttribute('subtitle', '保存した開発者とリポジトリ');
+            renderSavedView();
+          } else if (viewName === 'account') {
+            topBar.setAttribute('headline', 'マイアカウント');
+            topBar.setAttribute('subtitle', 'プロフィールとおすすめ');
+            renderAccount();
+          }
+        } else {
+          topBar.setAttribute('back', '');
+          if (viewName === 'settings') {
+            topBar.setAttribute('headline', '設定');
+            topBar.setAttribute('subtitle', 'テーマとGitHub API設定');
+          } else if (SET_T[viewName]) {
+            topBar.setAttribute('headline', SET_T[viewName][0]); topBar.setAttribute('subtitle', SET_T[viewName][1]);
+          } else if (viewName === 'user-detail') {
+            topBar.setAttribute('headline', state.currentUser ? state.currentUser.login : '開発者詳細');
+            topBar.setAttribute('subtitle', 'ユーザープロフィール & リポジトリ');
+          } else if (viewName === 'repo-detail') {
+            topBar.setAttribute('headline', state.currentRepo ? state.currentRepo.name : 'リポジトリ詳細');
+            topBar.setAttribute('subtitle', state.currentRepo ? state.currentRepo.full_name : '');
+          }
+        }
+        if (['explore', 'devs', 'saved', 'settings'].includes(viewName)) CE.untint();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      function goBack() {
+        if (state.viewStack.length > 1) {
+          state.viewStack.pop();
+          const prev = state.viewStack[state.viewStack.length - 1];
+          showView(prev, false);
+        } else {
+          state.viewStack = [state.activeTab];
+          showView(state.activeTab, false);
+        }
+      }
+
+      // RENDER REPO CARD
+      function createRepoCard(repo) {
+        const card = document.createElement('md-card');
+        card.setAttribute('variant', 'outlined');
+        card.setAttribute('interactive', '');
+        card.style.padding = '16px';
+        card.style.width = '100%';
+        card.style.cursor = 'pointer';
+
+        const ownerLogin = repo.owner ? repo.owner.login : '';
+        const ownerAvatar = repo.owner ? repo.owner.avatar_url : '';
+
+        card.innerHTML = `
+          <div class="col-stack" style="width:100%">
+            <div class="row-between">
+              <div class="row-start">
+                <md-avatar src="${esc(ownerAvatar)}" alt="${esc(ownerLogin)}" tone="soft"></md-avatar>
+                <div class="col-stack">
+                  <strong>${esc(repo.name)}</strong>
+                  <span>${esc(ownerLogin)}</span>
+                </div>
+              </div>
+              <md-assist-chip label="${repo.stargazers_count >= 20000 ? '🔥 ' : ''}${formatNumber(repo.stargazers_count)}">
+                <md-icon slot="icon">star</md-icon>
+              </md-assist-chip>
+            </div>
+            <p style="margin:4px 0">${esc(repo.description || '説明はありません')}</p>
+            <div class="row-start">
+              ${repo.language ? `<span class="lang"><i class="lang-dot" style="background:${langColor(repo.language)}"></i>${esc(repo.language)}</span>` : ''}
+              <md-suggestion-chip label="${ago(repo.pushed_at || repo.updated_at)}"></md-suggestion-chip>
+              <md-suggestion-chip label="Forks: ${formatNumber(repo.forks_count)}"></md-suggestion-chip>
+              ${repo.open_issues_count != null ? `<md-suggestion-chip label="Issues: ${formatNumber(repo.open_issues_count)}"></md-suggestion-chip>` : ''}
+            </div>
+          </div>
+        `;
+        card.addEventListener('click', () => openRepoDetail(ownerLogin, repo.name));
+        card.draggable = true; card.addEventListener('dragstart', (e) => { e.dataTransfer.setData('text/plain', 'https://github.com/' + ownerLogin + '/' + repo.name); e.dataTransfer.effectAllowed = 'copy'; });
+        return card;
+      }
+
+      // RENDER USER CARD (/search/users item structure)
+      function createUserCard(user) {
+        const card = document.createElement('md-card');
+        card.setAttribute('variant', 'filled');
+        card.setAttribute('interactive', '');
+        card.style.padding = '16px';
+        card.style.width = '100%';
+        card.style.cursor = 'pointer';
+
+        const isSaved = state.savedUsers.some(u => u.login === user.login);
+        card.innerHTML = `
+          <div class="row-between" style="width:100%">
+            <div class="row-start">
+              <md-avatar src="${esc(user.avatar_url)}" alt="${esc(user.login)}" tone="lavender"></md-avatar>
+              <div class="col-stack">
+                <strong>${esc(user.login)}</strong>
+                <span>${user.type === 'Organization' ? 'Organization' : 'Developer'} · ID #${esc(user.id)}</span>
+              </div>
+            </div>
+            <div class="row-start">
+              ${isSaved ? '<md-icon>bookmark</md-icon>' : ''}
+              <md-icon>chevron_right</md-icon>
+            </div>
+          </div>
+        `;
+        card.addEventListener('click', () => openUserDetail(user.login));
+        card.draggable = true; card.addEventListener('dragstart', (e) => { e.dataTransfer.setData('text/plain', 'https://github.com/' + user.login); e.dataTransfer.effectAllowed = 'copy'; });
+        return card;
+      }
+
+      // EXPLORE SEARCH (/search/repositories & /search/users)
+      async function runExploreSearch() {
+        const container = document.getElementById('exploreResults');
+        const loading = document.getElementById('exploreLoading');
+        const titleEl = document.getElementById('exploreResultTitle');
+        const countEl = document.getElementById('exploreResultCount');
+
+        container.innerHTML = '';
+        loading.classList.remove('hidden');
+        setLoading(true);
+
+        try {
+          if (state.exploreMode === 'repos') {
+            const parts = [];
+            if (state.exploreQuery.trim()) parts.push(state.exploreQuery.trim());
+            state.exploreModifiers.forEach(m => parts.push(m));
+            advParts(state.adv).forEach(p => parts.push(p));
+            if (parts.length === 0) parts.push('stars:>5000');
+
+            const q = encodeURIComponent(parts.join(' '));
+            const sv = state.adv.sort || (state.exploreSort !== 'best' ? state.exploreSort : '');
+            const sortParam = sv ? `&sort=${sv}&order=${state.adv.order}` : '';
+            const data = await ghFetch(`/search/repositories?q=${q}${sortParam}&per_page=20`);
+
+            titleEl.textContent = state.exploreQuery.trim() || state.exploreModifiers.size > 0
+              ? `検索結果: ${parts.join(' ')}`
+              : '注目の人気リポジトリ';
+            countEl.textContent = `全 ${formatNumber(data.total_count)} 件`;
+
+            if (!data.items || data.items.length === 0) {
+              container.innerHTML = '<md-card variant="outlined" style="padding:20px;width:100%">条件に一致するリポジトリが見つかりませんでした。</md-card>';
+            } else {
+              data.items.forEach((repo, i) => { const c = createRepoCard(repo); c.style.setProperty('--i', i); container.appendChild(c); });
+            }
+          } else {
+            const rawQ = [state.exploreQuery.trim(), ...userParts(state.adv)].filter(Boolean).join(' ') || 'followers:>3000';
+            const q = encodeURIComponent(rawQ);
+            const data = await ghFetch(`/search/users?q=${q}&per_page=20`);
+
+            titleEl.textContent = `開発者検索: ${rawQ}`;
+            countEl.textContent = `全 ${formatNumber(data.total_count)} 人`;
+
+            if (!data.items || data.items.length === 0) {
+              container.innerHTML = '<md-card variant="outlined" style="padding:20px;width:100%">条件に一致するユーザーが見つかりませんでした。</md-card>';
+            } else {
+              data.items.forEach((user, i) => { const c = createUserCard(user); c.style.setProperty('--i', i); container.appendChild(c); });
+            }
+          }
+        } catch (err) {
+          notify(err.message);
+          container.innerHTML = `<md-card variant="outlined" style="padding:20px;width:100%">${err.message}</md-card>`;
+        } finally {
+          loading.classList.add('hidden');
+          setLoading(false);
+        }
+      }
+
+      // DEVELOPERS TAB SEARCH (/search/users?q=)
+      async function runDevSearch(queryOverride) {
+        if (queryOverride !== undefined) {
+          state.devQuery = queryOverride;
+          const bar = document.getElementById('devSearchBar');
+          if (bar) bar.value = queryOverride;
+        }
+        const container = document.getElementById('devResults');
+        const loading = document.getElementById('devLoading');
+        const titleEl = document.getElementById('devResultTitle');
+        const countEl = document.getElementById('devResultCount');
+
+        container.innerHTML = '';
+        loading.classList.remove('hidden');
+        setLoading(true);
+
+        try {
+          const qStr = state.devQuery.trim() || 'followers:>10000';
+          const data = await ghFetch(`/search/users?q=${encodeURIComponent(qStr)}&per_page=24`);
+          titleEl.textContent = `検索条件: ${qStr}`;
+          countEl.textContent = `${formatNumber(data.total_count)} 人の開発者`;
+
+          if (!data.items || data.items.length === 0) {
+            container.innerHTML = '<md-card variant="outlined" style="padding:20px;width:100%">開発者が見つかりませんでした。</md-card>';
+          } else {
+            data.items.forEach((u, i) => { const c = createUserCard(u); c.style.setProperty('--i', i); container.appendChild(c); });
+          }
+        } catch (err) {
+          notify(err.message);
+          container.innerHTML = `<md-card variant="outlined" style="padding:20px;width:100%">${err.message}</md-card>`;
+        } finally {
+          loading.classList.add('hidden');
+          setLoading(false);
+        }
+      }
+
+      // OPEN USER DETAIL (/users/{username} & /users/{username}/repos)
+      async function openUserDetail(username) {
+        setLoading(true);
+        try {
+          const [user, repos] = await Promise.all([
+            ghFetch(`/users/${encodeURIComponent(username)}`),
+            ghFetch(`/users/${encodeURIComponent(username)}/repos?per_page=50&sort=updated`)
+          ]);
+          state.currentUser = user;
+          state.share = { title: user.name || user.login, url: user.html_url };
+          CE.tintFrom(user.avatar_url);
+          addXp(5);
+          state.currentUserRepos = repos || [];
+
+          const avatar = document.getElementById('udAvatar');
+          avatar.setAttribute('src', user.avatar_url);
+          avatar.setAttribute('alt', user.login);
+
+          document.getElementById('udName').textContent = user.name || user.login;
+          document.getElementById('udLogin').textContent = `@${esc(user.login)} (${esc(user.type)})`;
+          document.getElementById('udBio').textContent = user.bio || '自己紹介はまだ設定されていません。';
+          document.getElementById('udFollowers').textContent = formatNumber(user.followers);
+          document.getElementById('udFollowing').textContent = formatNumber(user.following);
+          document.getElementById('udPublicRepos').textContent = formatNumber(user.public_repos);
+
+          const ghBtn = document.getElementById('udOpenGitHub');
+          ghBtn.setAttribute('href', user.html_url);
+          ghBtn.onclick = () => window.open(user.html_url, '_blank', 'noopener');
+
+          const saveBtn = document.getElementById('udSaveBtn');
+          const isSaved = state.savedUsers.some(u => u.login === user.login);
+          if (isSaved) saveBtn.setAttribute('selected', '');
+          else saveBtn.removeAttribute('selected');
+
+          const metaChips = document.getElementById('udMetaChips');
+          metaChips.innerHTML = '';
+          const metaItems = [
+            user.company ? { icon: 'business', text: user.company } : null,
+            user.location ? { icon: 'location_on', text: user.location } : null,
+            user.blog ? { icon: 'link', text: user.blog } : null,
+            user.twitter_username ? { icon: 'alternate_email', text: `@${esc(user.twitter_username)}` } : null
+          ].filter(Boolean);
+
+          metaItems.forEach(m => {
+            const chip = document.createElement('md-assist-chip');
+            chip.setAttribute('label', m.text);
+            chip.innerHTML = `<md-icon slot="icon">${m.icon}</md-icon>`;
+            if (m.icon === 'link') {
+              const url = m.text.startsWith('http') ? m.text : `https://${m.text}`;
+              chip.addEventListener('click', () => window.open(url, '_blank', 'noopener'));
+            }
+            metaChips.appendChild(chip);
+          });
+
+          renderUserReposList();
+          showView('user-detail', true);
+        } catch (err) {
+          notify(err.message);
+        } finally {
+          setLoading(false);
+        }
+      }
+
+      function renderUserReposList() {
+        const sortMode = document.getElementById('udRepoSort').value || 'updated';
+        const list = document.getElementById('udRepoList');
+        list.innerHTML = '';
+
+        const sorted = [...state.currentUserRepos].sort((a, b) => {
+          if (sortMode === 'stars') return (b.stargazers_count || 0) - (a.stargazers_count || 0);
+          if (sortMode === 'name') return a.name.localeCompare(b.name);
+          return new Date(b.updated_at) - new Date(a.updated_at);
+        });
+
+        if (sorted.length === 0) {
+          const item = document.createElement('md-list-item');
+          item.innerHTML = '<div slot="headline">公開リポジトリがありません</div>';
+          list.appendChild(item);
+          return;
+        }
+
+        sorted.forEach(repo => {
+          const item = document.createElement('md-list-item');
+          item.setAttribute('type', 'button');
+          item.innerHTML = `
+            <md-icon slot="start">${repo.fork ? 'fork_right' : 'book'}</md-icon>
+            <div slot="headline">${esc(repo.name)}</div>
+            <div slot="supporting-text">${esc(repo.description || '説明なし')}</div>
+            <div slot="trailing-supporting-text">${repo.language ? repo.language + ' · ' : ''}★ ${formatNumber(repo.stargazers_count)}</div>
+            <md-icon slot="actions">chevron_right</md-icon>
+          `;
+          item.addEventListener('click', () => openRepoDetail(repo.owner.login, repo.name));
+          list.appendChild(item);
+        });
+      }
+
+      // OPEN REPOSITORY DETAIL (/repos/{owner}/{repo})
+      async function openRepoDetail(owner, repoName) {
+        setLoading(true);
+        try {
+          const repo = await ghFetch(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repoName)}`);
+          state.currentRepo = repo;
+          state.currentPath = '';
+          state.share = { title: repo.full_name, url: repo.html_url };
+          CE.tintFrom(repo.owner.avatar_url);
+          addXp(3);
+
+          const avatar = document.getElementById('rdOwnerAvatar');
+          avatar.setAttribute('src', repo.owner.avatar_url);
+          avatar.setAttribute('alt', repo.owner.login);
+
+          document.getElementById('rdFullName').textContent = repo.full_name;
+          const ownerLink = document.getElementById('rdOwnerLink');
+          ownerLink.textContent = `@${esc(repo.owner.login)} のプロフィールを見る`;
+          ownerLink.onclick = () => openUserDetail(repo.owner.login);
+
+          document.getElementById('rdDescription').textContent = repo.description || '説明文はありません。';
+
+          const ghBtn = document.getElementById('rdOpenGitHub');
+          ghBtn.setAttribute('href', repo.html_url);
+          ghBtn.onclick = () => window.open(repo.html_url, '_blank', 'noopener');
+
+          const saveBtn = document.getElementById('rdSaveBtn');
+          const isSaved = state.savedRepos.some(r => r.full_name === repo.full_name);
+          if (isSaved) saveBtn.setAttribute('selected', '');
+          else saveBtn.removeAttribute('selected');
+
+          const statsChips = document.getElementById('rdStatsChips');
+          statsChips.innerHTML = '';
+          const stats = [
+            { icon: 'star', label: `Stars: ${formatNumber(repo.stargazers_count)}` },
+            { icon: 'fork_right', label: `Forks: ${formatNumber(repo.forks_count)}` },
+            { icon: 'visibility', label: `Watchers: ${formatNumber(repo.subscribers_count || repo.watchers_count)}` },
+            { icon: 'account_tree', label: `Branch: ${esc(repo.default_branch)}` },
+            repo.language ? { icon: 'code', label: repo.language } : null,
+            repo.license ? { icon: 'gavel', label: repo.license.spdx_id || repo.license.name } : null
+          ].filter(Boolean);
+
+          stats.forEach(s => {
+            const chip = document.createElement('md-assist-chip');
+            chip.setAttribute('label', s.label);
+            chip.innerHTML = `<md-icon slot="icon">${s.icon}</md-icon>`;
+            statsChips.appendChild(chip);
+          });
+
+          switchRepoTab('info');
+          renderRepoInfo(repo);
+          showView('repo-detail', true);
+          await Promise.all([
+            loadRepoContents(''),
+            loadRepoIssues('open'),
+            loadRepoLatestRelease()
+          ]);
+        } catch (err) {
+          notify(err.message);
+        } finally {
+          setLoading(false);
+        }
+      }
+
+      function switchRepoTab(tab) {
+        const tabs = { info: 'tabInfo', code: 'tabCode', issues: 'tabIssues', release: 'tabRelease' };
+        const panels = { info: 'rdPanelInfo', code: 'rdPanelCode', issues: 'rdPanelIssues', release: 'rdPanelRelease' };
+        Object.keys(tabs).forEach(k => {
+          const tEl = document.getElementById(tabs[k]);
+          const pEl = document.getElementById(panels[k]);
+          if (k === tab) {
+            tEl.setAttribute('active', '');
+            pEl.classList.remove('hidden');
+          } else {
+            tEl.removeAttribute('active');
+            pEl.classList.add('hidden');
+          }
+        });
+      }
+
+      // REPO CONTENTS (/repos/{owner}/{repo}/contents/{path})
+      async function loadRepoContents(path) {
+        if (!state.currentRepo) return;
+        state.currentPath = path;
+        const owner = state.currentRepo.owner.login;
+        const repo = state.currentRepo.name;
+        const list = document.getElementById('rdContentsList');
+        const breadcrumbs = document.getElementById('rdBreadcrumbs');
+        const upBtn = document.getElementById('rdUpDirBtn');
+        const fileCard = document.getElementById('rdFileCard');
+
+        fileCard.classList.add('hidden');
+        list.innerHTML = '';
+
+        // Breadcrumbs
+        breadcrumbs.innerHTML = '';
+        const rootChip = document.createElement('md-assist-chip');
+        rootChip.setAttribute('label', repo);
+        rootChip.innerHTML = '<md-icon slot="icon">folder_special</md-icon>';
+        rootChip.addEventListener('click', () => loadRepoContents(''));
+        breadcrumbs.appendChild(rootChip);
+
+        if (path) {
+          upBtn.classList.remove('hidden');
+          const segments = path.split('/');
+          let acc = '';
+          segments.forEach((seg, idx) => {
+            acc = idx === 0 ? seg : `${acc}/${seg}`;
+            const targetPath = acc;
+            const chip = document.createElement('md-assist-chip');
+            chip.setAttribute('label', seg);
+            chip.addEventListener('click', () => loadRepoContents(targetPath));
+            breadcrumbs.appendChild(chip);
+          });
+        } else {
+          upBtn.classList.add('hidden');
+        }
+
+        try {
+          const encodedPath = path ? '/' + path.split('/').map(encodeURIComponent).join('/') : '';
+          const data = await ghFetch(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents${encodedPath}`);
+
+          if (Array.isArray(data)) {
+            const sorted = [...data].sort((a, b) => {
+              if (a.type === b.type) return a.name.localeCompare(b.name);
+              return a.type === 'dir' ? -1 : 1;
+            });
+            sorted.forEach(entry => {
+              const item = document.createElement('md-list-item');
+              item.setAttribute('type', 'button');
+              const isDir = entry.type === 'dir';
+              item.innerHTML = `
+                <md-icon slot="start">${isDir ? 'folder' : 'description'}</md-icon>
+                <div slot="headline">${esc(entry.name)}</div>
+                <div slot="trailing-supporting-text">${isDir ? 'ディレクトリ' : formatNumber(entry.size) + ' B'}</div>
+                <md-icon slot="actions">chevron_right</md-icon>
+              `;
+              item.addEventListener('click', () => {
+                if (isDir) {
+                  loadRepoContents(entry.path);
+                } else {
+                  openRepoFile(entry.path);
+                }
+              });
+              list.appendChild(item);
+            });
+          } else if (data && data.type === 'file') {
+            showFileViewer(data);
+          }
+        } catch (err) {
+          const item = document.createElement('md-list-item');
+          item.innerHTML = `<div slot="headline">${err.message}</div>`;
+          list.appendChild(item);
+        }
+      }
+
+      async function openRepoFile(filePath) {
+        if (!state.currentRepo) return;
+        setLoading(true);
+        try {
+          const owner = state.currentRepo.owner.login;
+          const repo = state.currentRepo.name;
+          const encodedPath = filePath.split('/').map(encodeURIComponent).join('/');
+          const data = await ghFetch(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${encodedPath}`);
+          showFileViewer(data);
+        } catch (err) {
+          notify(err.message);
+        } finally {
+          setLoading(false);
+        }
+      }
+
+      function showFileViewer(fileData) {
+        const fileCard = document.getElementById('rdFileCard');
+        const fileName = document.getElementById('rdFileName');
+        const fileContent = document.getElementById('rdFileContent');
+        fileName.textContent = fileData.path || fileData.name;
+        if (fileData.content && fileData.encoding === 'base64') {
+          fileContent.textContent = decodeBase64Utf8(fileData.content);
+        } else {
+          fileContent.textContent = 'ファイルサイズが大きいためプレビューできません。GitHub上でご覧ください。';
+        }
+        fileCard.classList.remove('hidden');
+        fileCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+
+      // REPO ISSUES & PR (/repos/{owner}/{repo}/issues)
+      async function loadRepoIssues(issueState) {
+        if (!state.currentRepo) return;
+        state.currentIssueState = issueState;
+        const owner = state.currentRepo.owner.login;
+        const repo = state.currentRepo.name;
+        const list = document.getElementById('rdIssuesList');
+        const countEl = document.getElementById('rdIssueCount');
+        list.innerHTML = '';
+
+        try {
+          const items = await ghFetch(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/issues?state=${issueState}&per_page=25`);
+          countEl.textContent = `${items.length} 件表示`;
+
+          if (items.length === 0) {
+            const empty = document.createElement('md-list-item');
+            empty.innerHTML = '<div slot="headline">該当する Issue / Pull Request はありません</div>';
+            list.appendChild(empty);
+            return;
+          }
+
+          items.forEach(iss => {
+            const isPR = Boolean(iss.pull_request);
+            const item = document.createElement('md-list-item');
+            item.setAttribute('type', 'button');
+            item.innerHTML = `
+              <md-icon slot="start">${isPR ? 'merge' : 'adjust'}</md-icon>
+              <div slot="headline">#${esc(iss.number)} ${esc(iss.title)}</div>
+              <div slot="supporting-text">${isPR ? 'Pull Request' : 'Issue'} · by ${iss.user ? iss.user.login : 'unknown'} · コメント ${esc(iss.comments)}</div>
+              <md-icon slot="actions">open_in_new</md-icon>
+            `;
+            item.addEventListener('click', () => window.open(iss.html_url, '_blank', 'noopener'));
+            list.appendChild(item);
+          });
+        } catch (err) {
+          const item = document.createElement('md-list-item');
+          item.innerHTML = `<div slot="headline">${err.message}</div>`;
+          list.appendChild(item);
+        }
+      }
+
+      // REPO LATEST RELEASE (/repos/{owner}/{repo}/releases/latest)
+      async function loadRepoLatestRelease() {
+        if (!state.currentRepo) return;
+        const owner = state.currentRepo.owner.login;
+        const repo = state.currentRepo.name;
+        const container = document.getElementById('rdReleaseContainer');
+        container.innerHTML = '';
+
+        try {
+          const rel = await ghFetch(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/releases/latest`);
+          const card = document.createElement('md-card');
+          card.setAttribute('variant', 'outlined');
+          card.style.padding = '20px';
+          card.style.width = '100%';
+
+          const published = rel.published_at ? new Date(rel.published_at).toLocaleDateString('ja-JP') : '';
+          card.innerHTML = `
+            <div class="col-stack" style="width:100%">
+              <div class="row-between">
+                <div class="row-start">
+                  <md-assist-chip label="${esc(rel.tag_name)}">
+                    <md-icon slot="icon">new_releases</md-icon>
+                  </md-assist-chip>
+                  <strong>${esc(rel.name || rel.tag_name)}</strong>
+                </div>
+                <md-outlined-button id="relOpenBtn">
+                  <md-icon slot="icon">open_in_new</md-icon>
+                  リリースページ
+                </md-outlined-button>
+              </div>
+              <span>公開日: ${published} · 作成者: ${rel.author ? rel.author.login : ''}</span>
+              <md-divider></md-divider>
+              <pre class="code-viewer">${esc(rel.body || 'リリースノートはありません。')}</pre>
+            </div>
+          `;
+          container.appendChild(card);
+          const btn = card.querySelector('#relOpenBtn');
+          if (btn) btn.addEventListener('click', () => window.open(rel.html_url, '_blank', 'noopener'));
+        } catch (err) {
+          const card = document.createElement('md-card');
+          card.setAttribute('variant', 'outlined');
+          card.style.padding = '20px';
+          card.style.width = '100%';
+          card.textContent = 'このリポジトリには公開済みの最新リリースがありません。';
+          container.appendChild(card);
+        }
+      }
+
+      // SAVED VIEW
+      function renderSavedView() {
+        const devsList = document.getElementById('savedDevsList');
+        const reposList = document.getElementById('savedReposList');
+        document.getElementById('savedDevsCount').textContent = `${state.savedUsers.length}件`;
+        document.getElementById('savedReposCount').textContent = `${state.savedRepos.length}件`;
+
+        devsList.innerHTML = '';
+        if (state.savedUsers.length === 0) {
+          const empty = document.createElement('md-list-item');
+          empty.innerHTML = `
+            <md-icon slot="start">person_add</md-icon>
+            <div slot="headline">保存した開発者はまだいません</div>
+            <div slot="supporting-text">開発者プロフィールから「お気に入り」に追加できます</div>
+          `;
+          devsList.appendChild(empty);
+        } else {
+          state.savedUsers.forEach(u => {
+            const item = document.createElement('md-list-item');
+            item.setAttribute('type', 'button');
+            item.innerHTML = `
+              <md-avatar slot="start" src="${esc(u.avatar_url)}" alt="${esc(u.login)}"></md-avatar>
+              <div slot="headline">${esc(u.name || u.login)}</div>
+              <div slot="supporting-text">@${esc(u.login)}</div>
+              <md-swipe-action slot="swipe-actions" label="削除" variant="error">
+                <md-icon>delete</md-icon>
+              </md-swipe-action>
+              <md-icon slot="actions">chevron_right</md-icon>
+            `;
+            item.addEventListener('click', (e) => {
+              if (e.target.closest('md-swipe-action')) return;
+              openUserDetail(u.login);
+            });
+            const delAction = item.querySelector('md-swipe-action');
+            if (delAction) {
+              delAction.addEventListener('click', (e) => {
+                e.stopPropagation();
+                state.savedUsers = state.savedUsers.filter(x => x.login !== u.login);
+                storage.set('gittle_saved_users', state.savedUsers);
+                renderSavedView();
+                notify(`${esc(u.login)} を削除しました`);
+              });
+            }
+            devsList.appendChild(item);
+          });
+        }
+
+        reposList.innerHTML = '';
+        if (state.savedRepos.length === 0) {
+          const empty = document.createElement('md-list-item');
+          empty.innerHTML = `
+            <md-icon slot="start">bookmark_border</md-icon>
+            <div slot="headline">保存したリポジトリはまだいません</div>
+            <div slot="supporting-text">気になるリポジトリを保存して後でチェックしよう</div>
+          `;
+          reposList.appendChild(empty);
+        } else {
+          state.savedRepos.forEach(r => {
+            const item = document.createElement('md-list-item');
+            item.setAttribute('type', 'button');
+            item.innerHTML = `
+              <md-icon slot="start">book</md-icon>
+              <div slot="headline">${esc(r.full_name)}</div>
+              <div slot="supporting-text">${esc(r.description || '説明なし')}</div>
+              <md-swipe-action slot="swipe-actions" label="削除" variant="error">
+                <md-icon>delete</md-icon>
+              </md-swipe-action>
+              <md-icon slot="actions">chevron_right</md-icon>
+            `;
+            item.addEventListener('click', (e) => {
+              if (e.target.closest('md-swipe-action')) return;
+              const [owner, name] = r.full_name.split('/');
+              openRepoDetail(owner, name);
+            });
+            const delAction = item.querySelector('md-swipe-action');
+            if (delAction) {
+              delAction.addEventListener('click', (e) => {
+                e.stopPropagation();
+                state.savedRepos = state.savedRepos.filter(x => x.full_name !== r.full_name);
+                storage.set('gittle_saved_repos', state.savedRepos);
+                renderSavedView();
+                notify(`${esc(r.full_name)} を削除しました`);
+              });
+            }
+            reposList.appendChild(item);
+          });
+        }
+      }
+
+      
+      // ================= HELPERS =================
+      const $ = (id) => document.getElementById(id);
+      function esc(s) {
+        return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      }
+      const LL = (ja, en) => (state.lang === 'en' ? en : ja);
+
+      const LANG_COLORS = {
+        JavaScript: '#f1e05a', TypeScript: '#3178c6', Python: '#3572A5', Rust: '#dea584', Go: '#00ADD8', Java: '#b07219',
+        C: '#707070', 'C++': '#f34b7d', 'C#': '#178600', Ruby: '#701516', PHP: '#4F5D95', Swift: '#F05138', Kotlin: '#A97BFF',
+        Shell: '#89e051', HTML: '#e34c26', CSS: '#563d7c', Vue: '#41b883', Dart: '#00B4AB', Zig: '#ec915c', Lua: '#3a3ad0'
+      };
+      function langColor(name) {
+        if (LANG_COLORS[name]) return LANG_COLORS[name];
+        let n = 0;
+        for (const ch of name) n = (n * 31 + ch.charCodeAt(0)) % 360;
+        return `hsl(${n} 60% 55%)`;
+      }
+      function ago(d) {
+        if (!d) return '';
+        const s = (new Date(d) - Date.now()) / 1000;
+        const rtf = new Intl.RelativeTimeFormat(state.lang === 'en' ? 'en' : 'ja', { numeric: 'auto' });
+        for (const [k, v] of [['year', 31536000], ['month', 2592000], ['day', 86400], ['hour', 3600], ['minute', 60]]) {
+          if (Math.abs(s) >= v) return rtf.format(Math.round(s / v), k);
+        }
+        return rtf.format(0, 'second');
+      }
+
+      // ================= i18n (JA <-> EN) =================
+      const EN = {
+        'GitHubをもっと楽しく！開発者とであおう': 'Make GitHub more fun — meet developers!',
+        'ランダム発見': 'Random pick', 'ランダムに開発者と出会う': 'Meet a random developer',
+        'さがす': 'Explore', '開発者': 'Developers', 'お気に入り': 'Favorites', '設定': 'Settings', '言語': 'Language', '共有': 'Share',
+        'リポジトリや開発者を検索 (例: react, octocat, stars:>5000)': 'Search repos or developers (e.g. react, octocat, stars:>5000)',
+        'リポジトリ': 'Repositories', 'ユーザー / Org': 'Users / Orgs', '並び替え': 'Sort',
+        'ベストマッチ': 'Best match', 'スター数順': 'Most stars', '最近更新された順': 'Recently updated',
+        '注目のリポジトリ': 'Featured repositories', '注目の人気リポジトリ': 'Popular repositories',
+        '人気開発者': 'Popular devs', '日本の開発者': 'Devs in Japan', 'TypeScript開発者': 'TypeScript devs',
+        '開発者ディレクトリ': 'Developer directory',
+        '開発者名・キーワードで検索 (例: octocat, torvalds, location:Tokyo)': 'Search by name or keyword (e.g. octocat, torvalds, location:Tokyo)',
+        '保存した開発者': 'Saved developers', '保存したリポジトリ': 'Saved repositories',
+        'フォロワー': 'Followers', 'フォロー中': 'Following', '公開リポジトリ': 'Public repos', '公開リポジトリ一覧': 'Public repositories',
+        'ソート': 'Sort', '最終更新日': 'Last updated', 'スター数': 'Stars', '名前順': 'Name',
+        '開発者プロフィールを見る': 'View developer profile', '保存': 'Save',
+        'ファイル・コード': 'Files & code', '最新リリース': 'Latest release', '上の階層へ': 'Up one level', '閉じる': 'Close',
+        '外観とテーマ': 'Appearance & theme', 'GitHub API 設定': 'GitHub API',
+        'Personal Access Token (任意)': 'Personal Access Token (optional)',
+        '未設定時は1時間あたり60リクエストまで利用可能です。': 'Without a token you get 60 requests per hour.',
+        'トークンを保存': 'Save token', 'クリア': 'Clear', 'データ管理': 'Data',
+        'お気に入りデータをすべて削除': 'Delete all favorites', '保存済みの開発者・リポジトリをリセット': 'Reset saved developers and repositories',
+        '開発者とであう': 'Meet a dev', 'お気に入りを削除しますか？': 'Delete all favorites?',
+        '保存したすべての開発者とリポジトリが削除されます。': 'All saved developers and repositories will be removed.',
+        'キャンセル': 'Cancel', '削除する': 'Delete', '削除': 'Delete', 'ディレクトリ': 'Directory',
+        '説明はありません': 'No description', '説明なし': 'No description', '説明文はありません。': 'No description.',
+        '自己紹介はまだ設定されていません。': 'No bio yet.',
+        '条件に一致するリポジトリが見つかりませんでした。': 'No repositories match.',
+        '条件に一致するユーザーが見つかりませんでした。': 'No users match.', '開発者が見つかりませんでした。': 'No developers found.',
+        '公開リポジトリがありません': 'No public repositories',
+        '該当する Issue / Pull Request はありません': 'No matching issues or pull requests',
+        'リリースページ': 'Release page', 'リリースノートはありません。': 'No release notes.',
+        'このリポジトリには公開済みの最新リリースがありません。': 'This repository has no published release.',
+        '保存した開発者はまだいません': 'No saved developers yet', '開発者プロフィールから「お気に入り」に追加できます': 'Add one from a developer profile',
+        '保存したリポジトリはまだいません': 'No saved repositories yet', '気になるリポジトリを保存して後でチェックしよう': 'Save repos you like and check them later',
+        'GitHub APIのレート制限に達しました。設定画面からトークンを入力すると制限が緩和されます。': 'GitHub API rate limit reached. Add a token in Settings to raise the limit.',
+        '該当するデータが見つかりませんでした (404)': 'Not found (404)',
+        'バイナリファイルまたはデコードできない形式です。GitHub上で直接ご確認ください。': 'Binary or undecodable file. Please view it on GitHub.',
+        'ファイルサイズが大きいためプレビューできません。GitHub上でご覧ください。': 'File too large to preview. View it on GitHub.',
+        '世界中のエンジニア・Organizationを探索': 'Explore engineers and organizations worldwide',
+        '保存した開発者とリポジトリ': 'Your saved developers and repos', 'テーマとGitHub API設定': 'Theme and GitHub API',
+        '開発者詳細': 'Developer', 'ユーザープロフィール & リポジトリ': 'Profile & repositories', 'リポジトリ詳細': 'Repository',
+        'GitHub Tokenを保存しました': 'GitHub token saved', 'GitHub Tokenをクリアしました': 'GitHub token cleared',
+        'お気に入りデータを削除しました': 'Favorites deleted',
+        '今日の出会いを見つけよう': "Find today's dev match", '気になる開発者をタップ、またはサイコロを振ろう': 'Tap a developer, or roll the dice',
+        'サイコロを振る': 'Roll the dice',
+        'カラーエンジン': 'Color engine', 'シード色から Material 3 の配色を生成します': 'Generate a Material 3 palette from any seed color',
+        'ランダム配色': 'Shuffle colors', 'リセット': 'Reset', 'スキーム': 'Scheme', 'モード': 'Mode',
+        'ライト': 'Light', 'ダーク': 'Dark', '自動': 'Auto', 'トーナル': 'Tonal', 'エクスプレッシブ': 'Expressive', 'ビビッド': 'Vibrant',
+        'ハーモニー（シードから生成）': 'Harmony (from seed)', 'プリセット': 'Presets', '配色ロール': 'Color roles',
+        '開発者のアイコン色でテーマを染める': "Tint the theme with a developer's avatar color", '紙吹雪エフェクト': 'Confetti effects',
+        'リンクをコピー': 'Copy link', 'Markdownでコピー': 'Copy as Markdown', 'GitHubで開く': 'Open on GitHub', 'もう一人と出会う': 'Meet another dev',
+        'リンクをコピーしました': 'Link copied', 'Markdownをコピーしました': 'Markdown copied', 'コピーできませんでした': 'Could not copy',
+        '配色をシャッフルしました': 'Colors shuffled'
+      };
+      const PATTERNS = [
+        [/^全 (.+) 件$/, '$1 results'], [/^全 (.+) 人$/, '$1 users'], [/^(.+) 人の開発者$/, '$1 developers'],
+        [/^(\d+)件$/, '$1 items'], [/^(\d+) 件表示$/, '$1 shown'],
+        [/^検索結果: (.+)$/, 'Results: $1'], [/^開発者検索: (.+)$/, 'Developers: $1'], [/^検索条件: (.+)$/, 'Query: $1'],
+        [/^API残り回数: (.+) \/ (.+) 回$/, 'API calls left: $1 / $2'],
+        [/^@(.+) のプロフィールを見る$/, 'View @$1 profile'],
+        [/^(Issue|Pull Request) · by (.+) · コメント (\d+)$/, '$1 · by $2 · $3 comments'],
+        [/^公開日: (.*) · 作成者: (.*)$/, 'Published: $1 · Author: $2'],
+        [/^@(.+) を保存しました$/, 'Saved @$1'], [/^@(.+) を解除しました$/, 'Removed @$1 from favorites'],
+        [/^(.+) を保存しました$/, 'Saved $1'], [/^(.+) を解除しました$/, 'Removed $1 from favorites'], [/^(.+) を削除しました$/, 'Deleted $1'],
+        [/^開発者 @(.+) をピックアップしました！$/, 'Picked @$1 for you!'], [/^APIエラー \((\d+)\)$/, 'API error ($1)']
+      ];
+      function TR(s) {
+        if (state.lang !== 'en' || typeof s !== 'string') return s;
+        const t = s.trim();
+        if (!t) return s;
+        let out = EN[t];
+        if (out === undefined) {
+          for (const [re, rep] of PATTERNS) {
+            if (re.test(t)) { out = t.replace(re, rep); break; }
+          }
+        }
+        return out === undefined ? s : s.replace(t, () => out);
+      }
+      const TR_ATTRS = ['label', 'placeholder', 'headline', 'subtitle', 'aria-label', 'message'];
+      const TR_SKIP = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'INPUT']);
+      const trStore = { t: [], a: [] };
+      function trAttrs(el) {
+        for (const a of TR_ATTRS) {
+          const o = el.getAttribute(a);
+          if (!o) continue;
+          const v = TR(o);
+          if (v !== o) { el.setAttribute(a, v); trStore.a.push([el, a, o]); }
+        }
+      }
+      function trVisit(n) {
+        if (n.nodeType === 3) {
+          const o = n.nodeValue, v = TR(o);
+          if (v !== o) { n.nodeValue = v; trStore.t.push([n, o]); }
+        } else if (n.nodeType === 1 && !TR_SKIP.has(n.tagName)) {
+          trAttrs(n);
+          n.childNodes.forEach(trVisit);
+        }
+      }
+      function trRestore() {
+        trStore.t.forEach(([n, o]) => { if (n.isConnected) n.nodeValue = o; });
+        trStore.a.forEach(([el, a, o]) => { if (el.isConnected) el.setAttribute(a, o); });
+        trStore.t = []; trStore.a = [];
+      }
+      const trObserver = new MutationObserver((muts) => {
+        if (state.lang !== 'en') return;
+        for (const m of muts) {
+          if (m.type === 'childList') m.addedNodes.forEach(trVisit);
+          else if (m.type === 'characterData') trVisit(m.target);
+          else if (m.type === 'attributes') trAttrs(m.target);
+        }
+      });
+      function setLang(l) {
+        state.lang = l;
+        storage.set('gittle_lang', l);
+        document.documentElement.lang = l;
+        document.title = l === 'en' ? 'Gittle — Make GitHub more fun, meet developers!' : 'Gittle — GitHubをもっと楽しく！開発者とであおう';
+        trRestore();
+        if (l === 'en') trVisit(document.body);
+        document.querySelectorAll('#langSet md-list-item').forEach((b) => {
+          const on = b.dataset.v === l;
+          b.toggleAttribute('selected', on); b.selected = on;
+        });
+        renderXp(); CE.syncUI();
+        showView(state.viewStack[state.viewStack.length - 1], false);
+      }
+      function initLang() {
+        trObserver.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: TR_ATTRS });
+        $('btnLang').addEventListener('click', () => setLang(state.lang === 'en' ? 'ja' : 'en'));
+        document.querySelectorAll('#langSet md-list-item').forEach((b) => b.addEventListener('click', () => setLang(b.dataset.v)));
+        setLang(state.lang);
+      }
+
+      // ================= CONFETTI + XP =================
+      function burst(el) {
+        if (!state.confetti || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const r = el && el.getBoundingClientRect ? el.getBoundingClientRect() : { left: innerWidth / 2, top: innerHeight / 3, width: 0, height: 0 };
+        const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+        const cs = getComputedStyle(document.documentElement);
+        const cols = ['primary', 'secondary', 'tertiary', 'primary-container', 'tertiary-container']
+          .map((k) => cs.getPropertyValue('--md-sys-color-' + k).trim() || '#888');
+        for (let i = 0; i < 30; i++) {
+          const d = document.createElement('i');
+          d.className = 'confetti';
+          const a = Math.random() * Math.PI * 2, s = 60 + Math.random() * 130;
+          d.style.cssText = `left:${cx}px;top:${cy}px;background:${cols[i % cols.length]};--dx:${Math.cos(a) * s}px;--dy:${Math.sin(a) * s - 70}px;--rot:${Math.random() * 720 - 360}deg`;
+          document.body.appendChild(d);
+          setTimeout(() => d.remove(), 1300);
+        }
+      }
+      const LV_TITLES = [['ビギナー', 'Newcomer'], ['さがし人', 'Explorer'], ['スカウト', 'Scout'], ['ハンター', 'Hunter'], ['マーベリック', 'Maverick'], ['レジェンド', 'Legend']];
+      const lvOf = (xp) => Math.floor(Math.sqrt(xp / 10)) + 1;
+      function renderXp() {
+        const c = $('lvlChip'); if (c) c.setAttribute('label', 'Lv.' + lvOf(state.xp));
+        const g = $('heroGreet'); if (g) g.textContent = greet();
+      }
+      function addXp(n) {
+        const before = lvOf(state.xp);
+        state.xp += n;
+        storage.set('gittle_xp', state.xp);
+        renderXp();
+        if (lvOf(state.xp) > before) {
+          burst($('lvlChip'));
+        }
+      }
+
+      // ================= COLOR ENGINE =================
+      function hexToRgb(hex) {
+        const n = parseInt(hex.replace('#', ''), 16);
+        return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+      }
+      function rgbToHsl(r, g, b) {
+        r /= 255; g /= 255; b /= 255;
+        const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+        if (!d) return [0, 0, l];
+        const s = d / (1 - Math.abs(2 * l - 1));
+        const h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+        return [(h * 60 + 360) % 360, s, l];
+      }
+      function hslToHex(h, s, l) {
+        h = ((h % 360) + 360) % 360;
+        const k = (n) => (n + h / 30) % 12, a = s * Math.min(l, 1 - l);
+        const f = (n) => Math.round(255 * (l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)))));
+        return '#' + [f(0), f(8), f(4)].map((x) => x.toString(16).padStart(2, '0')).join('');
+      }
+      const PRESETS = ['#2b6cb0', '#2e7d32', '#6750a4', '#c2185b', '#d84315', '#00897b', '#f9a825', '#455a64'];
+      const ROLE_PAIRS = [['primary', 'on-primary'], ['primary-container', 'on-primary-container'], ['secondary-container', 'on-secondary-container'],
+        ['tertiary-container', 'on-tertiary-container'], ['surface-container-high', 'on-surface'], ['error-container', 'on-error-container'],
+        ['inverse-surface', 'inverse-on-surface'], ['surface-variant', 'on-surface-variant']];
+
+      function avatarColor(url) {
+        return new Promise((res) => {
+          const img = new Image();
+          img.crossOrigin = 'anonymous';
+          img.onload = () => {
+            try {
+              const c = document.createElement('canvas');
+              c.width = c.height = 24;
+              const g = c.getContext('2d');
+              g.drawImage(img, 0, 0, 24, 24);
+              const d = g.getImageData(0, 0, 24, 24).data, bins = {};
+              for (let i = 0; i < d.length; i += 4) {
+                const [h, s, l] = rgbToHsl(d[i], d[i + 1], d[i + 2]);
+                if (s < 0.25 || l < 0.15 || l > 0.9) continue;
+                const k = Math.round(h / 20) % 18;
+                bins[k] = (bins[k] || 0) + s;
+              }
+              const best = Object.entries(bins).sort((a, b) => b[1] - a[1])[0];
+              res(best ? hslToHex(Number(best[0]) * 20, 0.62, 0.46) : null);
+            } catch (e) { res(null); }
+          };
+          img.onerror = () => res(null);
+          img.src = url;
+        });
+      }
+
+      // ================= GH gray (Material You monochrome scheme) =================
+      const GHG = {
+        light: { 'primary': '#24292f', 'on-primary': '#ffffff', 'primary-container': '#dde2e8', 'on-primary-container': '#1f2328', 'secondary': '#57606a', 'on-secondary': '#ffffff', 'secondary-container': '#e6eaef', 'on-secondary-container': '#1f2328',
+          'tertiary': '#6e7781', 'on-tertiary': '#ffffff', 'tertiary-container': '#eaeef2', 'on-tertiary-container': '#1f2328', 'background': '#f6f8fa', 'on-background': '#1f2328', 'surface': '#f6f8fa', 'on-surface': '#1f2328', 'surface-variant': '#eaeef2', 'on-surface-variant': '#59636e',
+          'surface-dim': '#d1d9e0', 'surface-bright': '#ffffff', 'surface-container-lowest': '#ffffff', 'surface-container-low': '#eff2f5', 'surface-container': '#e6eaef', 'surface-container-high': '#dde2e8', 'surface-container-highest': '#d1d9e0',
+          'outline': '#818b98', 'outline-variant': '#c9d1d9', 'inverse-surface': '#1f2328', 'inverse-on-surface': '#f6f8fa', 'inverse-primary': '#afb8c1', 'surface-tint': '#24292f' },
+        dark: { 'primary': '#e6edf3', 'on-primary': '#0d1117', 'primary-container': '#30363d', 'on-primary-container': '#e6edf3', 'secondary': '#b1bac4', 'on-secondary': '#0d1117', 'secondary-container': '#262c36', 'on-secondary-container': '#e6edf3',
+          'tertiary': '#9198a1', 'on-tertiary': '#0d1117', 'tertiary-container': '#21262d', 'on-tertiary-container': '#e6edf3', 'background': '#0d1117', 'on-background': '#e6edf3', 'surface': '#0d1117', 'on-surface': '#e6edf3', 'surface-variant': '#21262d', 'on-surface-variant': '#9198a1',
+          'surface-dim': '#010409', 'surface-bright': '#30363d', 'surface-container-lowest': '#010409', 'surface-container-low': '#161b22', 'surface-container': '#1c2128', 'surface-container-high': '#262c36', 'surface-container-highest': '#30363d',
+          'outline': '#6e7681', 'outline-variant': '#3d444d', 'inverse-surface': '#e6edf3', 'inverse-on-surface': '#1f2328', 'inverse-primary': '#30363d', 'surface-tint': '#e6edf3' }
+      };
+      function ghgApply() {
+        let el = document.getElementById('ghGray');
+        if (state.variant !== 'mono') { if (el) el.remove(); return; }
+        const dark = state.mode === 'dark' || (state.mode === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        if (!el) { el = document.createElement('style'); el.id = 'ghGray'; document.head.appendChild(el); }
+        el.textContent = ':root{' + Object.entries(GHG[dark ? 'dark' : 'light']).map(([k, v]) => `--md-sys-color-${k}:${v} !important;`).join('') + `color-scheme:${dark ? 'dark' : 'light'}}` +
+          'md-list{background:var(--md-sys-color-surface-container);border-radius:28px}md-list[flat]{background:transparent}md-list-item{color:var(--md-sys-color-on-surface)}md-list-item md-icon,md-list-item svg{color:var(--md-sys-color-on-surface-variant)}md-list-item [slot=supporting-text]{color:var(--md-sys-color-on-surface-variant)}';
+      }
+      document.documentElement.addEventListener('mate-theme-change', () => ghgApply());
+      window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => ghgApply());
+
+      const CE = {
+        v() { return state.variant === 'mono' ? 'tonal' : state.variant; },
+        tinted: false,
+        apply(seed) {
+          const M = window.MateCha;
+          if (!M) return;
+          M.setSeed(seed || state.seed, CE.v());
+          M.setDark(state.mode === 'auto' ? 'auto' : state.mode === 'dark');
+          ghgApply(); setTimeout(() => { ghgApply(); CE.syncUI(); }, 60);
+        },
+        setSeed(hex) {
+          state.seed = hex; storage.set('gittle_seed', hex);
+          CE.tinted = false; CE.apply();
+        },
+        setVariant(v) { state.variant = v; storage.set('gittle_variant', v); CE.apply(); },
+        setMode(m) { state.mode = m; storage.set('gittle_mode', m); CE.apply(); },
+        async tintFrom(url) {
+          if (!state.tint || !window.MateCha || state.variant === 'mono') return;
+          const hex = await avatarColor(url);
+          if (hex) { CE.tinted = true; window.MateCha.setSeed(hex, CE.v()); }
+        },
+        untint() {
+          if (CE.tinted && window.MateCha) { CE.tinted = false; window.MateCha.setSeed(state.seed, CE.v()); }
+        },
+        syncUI() {
+          if (!$('ceSeedInput')) return;
+          $('ceSeedInput').value = state.seed;
+          $('ceSeedHex').textContent = state.seed.toUpperCase();
+          const mark = (sel, val) => document.querySelectorAll(sel + ' md-list-item').forEach((b) => {
+            const on = b.dataset.v === val; b.toggleAttribute('selected', on); b.selected = on;
+          });
+          mark('#ceVariantSet', state.variant);
+          mark('#ceDarkSet', state.mode);
+          $('ceTint').toggleAttribute('selected', state.tint);
+          $('ceConfetti').toggleAttribute('selected', state.confetti);
+          const [h, s, l] = rgbToHsl(...hexToRgb(state.seed));
+          const names = [LL('類似 −30°', 'Analogous −30°'), LL('シード', 'Seed'), LL('類似 +30°', 'Analogous +30°'), LL('トライアド', 'Triad'), LL('補色', 'Complement')];
+          const dot = (hex, title) => `<button class="seed-dot${hex.toLowerCase() === state.seed.toLowerCase() ? ' on' : ''}" style="background:${hex}" title="${esc(title)}" data-hex="${hex}" aria-label="${esc(title)} ${hex}"></button>`;
+          $('ceHarmony').innerHTML = [-30, 0, 30, 120, 180].map((r, i) => dot(r === 0 ? state.seed : hslToHex(h + r, s, l), names[i])).join('');
+          $('cePresets').innerHTML = PRESETS.map((p) => dot(p, p)).join('');
+        },
+        init() {
+          $('ceSwatches').innerHTML = ROLE_PAIRS.map(([bg, fg]) =>
+            `<div class="sw" style="background:var(--md-sys-color-${bg});color:var(--md-sys-color-${fg})">${bg}</div>`).join('');
+          let raf = 0;
+          $('ceSeedInput').addEventListener('input', (e) => {
+            const v = e.target.value; cancelAnimationFrame(raf);
+            raf = requestAnimationFrame(() => CE.setSeed(v));
+          });
+          $('ceShuffle').addEventListener('click', () => {
+            CE.setSeed(hslToHex(Math.random() * 360, 0.55 + Math.random() * 0.3, 0.45));
+            burst($('ceShuffle')); notify('配色をシャッフルしました');
+          });
+          $('ceReset').addEventListener('click', () => {
+            state.variant = 'expressive'; state.mode = 'auto'; storage.set('gittle_variant', 'expressive'); storage.set('gittle_mode', 'auto');
+            CE.setSeed(PRESETS[0]);
+          });
+          document.querySelectorAll('#ceVariantSet md-list-item').forEach((b) => b.addEventListener('click', () => CE.setVariant(b.dataset.v)));
+          document.querySelectorAll('#ceDarkSet md-list-item').forEach((b) => b.addEventListener('click', () => CE.setMode(b.dataset.v)));
+          const dots = (e) => { const d = e.target.closest('.seed-dot'); if (d) CE.setSeed(d.dataset.hex); };
+          $('ceHarmony').addEventListener('click', dots);
+          $('cePresets').addEventListener('click', dots);
+          $('ceTint').addEventListener('change', (e) => { state.tint = Boolean(e.target.selected); storage.set('gittle_tint', state.tint); if (!state.tint) CE.untint(); });
+          $('ceConfetti').addEventListener('change', (e) => { state.confetti = Boolean(e.target.selected); storage.set('gittle_confetti', state.confetti); });
+          document.documentElement.addEventListener('mate-theme-change', () => CE.syncUI());
+          if (window.MateCha) CE.apply(); else window.addEventListener('load', () => CE.apply());
+          CE.syncUI();
+        }
+      };
+
+      // ================= HERO, ROLL, SHARE =================
+      function initHero() {
+        const car = $('devCarousel');
+        car.innerHTML = '';
+        [...featuredDevs].sort(() => Math.random() - 0.5).slice(0, 8).forEach((login) => {
+          const it = document.createElement('md-carousel-item');
+          it.setAttribute('label', '@' + login);
+          it.innerHTML = `<img src="https://avatars.githubusercontent.com/${esc(login)}?s=240" alt="${esc(login)}" loading="lazy" style="width:100%;height:100%;object-fit:cover">`;
+          it.addEventListener('click', () => openUserDetail(login));
+          car.appendChild(it);
+        });
+        $('heroRoll').addEventListener('click', discoverRandomDev);
+        $('shCopy').addEventListener('click', () => copyText(state.share && state.share.url, 'リンクをコピーしました'));
+        $('shMd').addEventListener('click', () => copyText(state.share && `[${state.share.title}](${state.share.url})`, 'Markdownをコピーしました'));
+        $('shOpen').addEventListener('click', () => state.share && window.open(state.share.url, '_blank', 'noopener'));
+        $('shRoll').addEventListener('click', discoverRandomDev);
+        const openShare = () => {
+          if (!state.share) return;
+          $('shareTitle').textContent = LL('共有: ', 'Share: ') + state.share.title;
+          $('shareSheet').show();
+        };
+        $('udShare').addEventListener('click', openShare);
+        $('rdShare').addEventListener('click', openShare);
+      }
+      function copyText(text, okMsg) {
+        if (!text) return;
+        const done = () => notify(okMsg);
+        if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, () => notify('コピーできませんでした'));
+        else notify('コピーできませんでした');
+      }
+      function discoverRandomDev() {
+        const rare = Math.random() < 0.12;
+        const pick = featuredDevs[Math.floor(Math.random() * featuredDevs.length)];
+        const icon = $('heroRollIcon');
+        icon.classList.remove('spin'); void icon.offsetWidth; icon.classList.add('spin');
+        addXp(rare ? 12 : 2);
+        burst(null);
+        if (rare) {
+          $('rollHeadline').textContent = LL('✨ レア出会い！', '✨ Rare find!');
+          $('rollBody').textContent = LL(`@${pick} とつながろう (+12 XP)`, `Say hi to @${pick} (+12 XP)`);
+          $('rollPopup').show();
+        } else {
+          notify(`開発者 @${pick} をピックアップしました！`);
+        }
+        openUserDetail(pick);
+      }
+
+      // ================= v2: SEARCH SITE =================
+      Object.assign(EN, {
+        'Material You モノクローム': 'Material You monochrome', 'シックなGithubファン向け': 'For chic GitHub fans',
+        'ツール': 'Tools', '新しいリポジトリ': 'New repository', 'ログインに戻る': 'Back to sign in',
+        '戻る': 'Back', 'このアプリの情報': 'App info', 'トークンの作成方法': 'How to create a token', '本人確認のみに使います。書き込み権限は不要です。': 'Used only to verify who you are. No write access needed.', '表示言語': 'Display language', '配色とモード': 'Colors and mode', '配色・モード': 'Colors and mode', '日本語 / English': 'Japanese / English', 'トークンとレート制限': 'Token and rate limit', 'お気に入り・初期化': 'Favorites and reset', 'お気に入りと初期化': 'Favorites and reset', '動きの演出': 'Motion effects', '開発者とUIライブラリ': 'Developer and UI library',
+        'ゲスト': 'Guest', 'ログインするとスターやおすすめが見られます': 'Sign in to see your stars and picks', 'GitHubでログイン': 'Sign in with GitHub', 'プロフィールを開く': 'Open profile',
+        'フォロー中の開発者': 'Following', '外観とテーマカラー': 'Appearance and theme color', 'シード色・スキーム・ライト/ダーク': 'Seed color, scheme, light/dark', '言語': 'Language', 'アニメーション': 'Animations', 'オン': 'On', 'オフ': 'Off',
+        'GitHub API・トークン': 'GitHub API and token', 'レート制限とPAT': 'Rate limit and PAT', 'データ管理': 'Data', 'お気に入りの削除': 'Delete favorites', 'セットアップをやり直す': 'Redo setup', '開発者・UIライブラリ': 'Developer and UI library',
+        'GitHubにログイン': 'Sign in to GitHub', 'Personal Access Token (PAT) を入力してください。本人確認のみに使い、書き込み権限は不要です。': 'Enter a Personal Access Token (PAT). It is only used to verify who you are; no write access needed.',
+        'トークンを作成する': 'Create a token', 'キャンセル': 'Cancel', '次へ': 'Next', 'ログイン': 'Sign in', '任意です。PATで本人確認すると、マイ画面が使えます': 'Optional. Verify with a PAT to use the Me screen', 'なし': 'None',
+        'リポジトリも開発者も、条件を組み合わせてさがせます': 'Search repos and developers with any combination of filters',
+        'ランダムな開発者': 'Random developer', 'ランダムなリポジトリ': 'Random repository', '条件検索': 'Advanced search',
+        'キーワードの検索範囲': 'Where to match the keyword', '名前': 'Name', '説明': 'Description', '言語': 'Language', 'ライセンス': 'License',
+        'スター 最小': 'Min stars', 'スター 最大': 'Max stars', 'フォーク 最小': 'Min forks', '最終更新': 'Last pushed',
+        'トピック (空白区切り)': 'Topics (space separated)', 'ユーザー / Org 名': 'User / Org name',
+        'フォークも含める': 'Include forks', 'アーカイブ済みを除く': 'Exclude archived', 'good first issue がある': 'Has good first issues',
+        'help wanted がある': 'Has help wanted issues', 'テンプレートのみ': 'Templates only', '降順': 'Descending', '昇順': 'Ascending',
+        '場所 (例: Tokyo)': 'Location (e.g. Tokyo)', 'フォロワー 最小': 'Min followers', 'この条件で検索': 'Search with these filters',
+        '条件をクリア': 'Clear filters', 'セットアップをやり直す': 'Run setup again', 'スキップ': 'Skip', 'Gittleについて': 'About Gittle',
+        '色を選ぼう': 'Pick a color', 'あとから設定でいつでも変えられます': 'You can change this anytime in Settings',
+        '何をさがす？': 'What are you into?', '好きなものを選ぶと、おすすめに反映されます': 'Your picks shape the suggestions',
+        'トークン': 'Token', '任意です。入力するとAPIの利用回数が増えます': 'Optional. A token raises your API limit.',
+        '準備完了！': "You're all set!", 'さっそく、気になるものをさがしましょう': "Let's find something you like", '戻る': 'Back',
+        'クローン / ダウンロード': 'Clone / download', 'コピー': 'Copy', 'git clone コマンドをコピー': 'Copy git clone command',
+        '概要・リンク': 'Overview & links', 'リンク': 'Links', 'トピック': 'Topics', '使用言語': 'Languages', 'コントリビューター': 'Contributors',
+        '指定なし': 'Any', 'ベストマッチ（自動）': 'Best match', '過去7日': 'Past 7 days', '過去30日': 'Past 30 days', '過去90日': 'Past 90 days', '過去1年': 'Past year',
+        '履歴': 'History', 'おすすめ': 'For you', '検索のヒント': 'Ideas', '今週の急上昇': 'Trending this week', '初心者向けIssue': 'Beginner-friendly issues',
+        'Rustで注目': 'Rust highlights', 'AI / LLM': 'AI / LLM', '日本の開発者を探す': 'Developers in Japan', 'フォーク数順': 'Most forks',
+        'help-wanted数順': 'Most help wanted', 'GitHub Pages': 'GitHub Pages', 'ホームページ': 'Homepage', 'Wiki': 'Wiki', 'Discussions': 'Discussions',
+        'コードエディタ (github.dev)': 'Code editor (github.dev)', 'jsDelivr CDN': 'jsDelivr CDN', 'README (raw)': 'README (raw)',
+        'バッジ (Markdown)': 'Badge (Markdown)', 'API': 'API', '条件を解除しました': 'Filters cleared', 'ランダムなリポジトリを探しています…': 'Finding a random repo…',
+        'Gittle: GitHubの検索・発見ツール': 'Gittle: a search and discovery tool for GitHub', 'ようこそ！': 'Welcome!'
+      });
+      PATTERNS.push([/^条件 (\d+)件 · クリア$/, '$1 filters · Clear'], [/^「(.+)」でリポジトリを検索$/, 'Search repos for "$1"'],
+        [/^「(.+)」で開発者を検索$/, 'Search developers for "$1"'], [/^おすすめ: (.+)$/, 'For you: $1']);
+
+      function greet() {
+        const hr = new Date().getHours();
+        return hr < 11 ? LL('おはよう', 'Good morning') : hr < 18 ? LL('こんにちは', 'Hello') : LL('こんばんは', 'Good evening');
+      }
+      const dateAgo = (n) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
+      const q1 = (v) => (/\s/.test(v) ? `"${v}"` : v);
+      const rangeQ = (a, b) => (a && b ? `${a}..${b}` : a ? `>=${a}` : `<=${b}`);
+      function advParts(a) {
+        const p = [];
+        if (a.in.length) p.push('in:' + a.in.join(','));
+        if (a.lang) p.push('language:' + q1(a.lang));
+        if (a.starsMin || a.starsMax) p.push('stars:' + rangeQ(a.starsMin, a.starsMax));
+        if (a.forksMin) p.push('forks:>=' + a.forksMin);
+        if (a.updated) p.push('pushed:>' + dateAgo(Number(a.updated)));
+        if (a.license) p.push('license:' + a.license);
+        (a.topic || '').split(/[\s,]+/).filter(Boolean).forEach((t) => p.push('topic:' + t));
+        if (a.owner) p.push('user:' + a.owner);
+        if (a.forks) p.push('fork:true');
+        if (a.noArch) p.push('archived:false');
+        if (a.gfi) p.push('good-first-issues:>0');
+        if (a.help) p.push('help-wanted-issues:>0');
+        if (a.template) p.push('template:true');
+        return p;
+      }
+      function userParts(a) {
+        const p = [];
+        if (a.location) p.push('location:' + q1(a.location));
+        if (a.followers) p.push('followers:>=' + a.followers);
+        return p;
+      }
+      function setExploreMode(m) {
+        state.exploreMode = m;
+        [['segRepos', 'repos'], ['segUsers', 'users']].forEach(([id, k]) => { const b = $(id); b.toggleAttribute('selected', m === k); b.selected = m === k; });
+        $('exploreFilterChips').classList.toggle('hidden', m === 'users');
+        $('exploreSortSelect').classList.toggle('hidden', m === 'users');
+      }
+      function pushRecent(q) {
+        if (!q) return;
+        state.recent = [q, ...state.recent.filter((x) => x !== q)].slice(0, 8);
+        storage.set('gittle_recent', state.recent);
+      }
+      function searchFor(q, mode, sort) {
+        state.exploreQuery = q;
+        state.adv.sort = sort || '';
+        setExploreMode(mode || 'repos');
+        $('exploreSearchBar').value = q;
+        pushRecent(q);
+        state.viewStack = ['explore'];
+        showView('explore', false);
+        runExploreSearch();
+      }
+      function renderAdvBadge() {
+        const n = advParts(state.adv).length + userParts(state.adv).length;
+        const c = $('advChip');
+        c.classList.toggle('hidden', !n);
+        c.setAttribute('label', `条件 ${n}件 · クリア`);
+        $('filterFab').setAttribute('label', n ? LL(`条件検索 (${n})`, `Filters (${n})`) : '条件検索');
+      }
+      function initSearch() {
+        const sv = $('exploreSearchView');
+        const item = (icon, text, q, mode, sort) => `<md-list-item type="button" data-q="${esc(q)}" data-mode="${mode || 'repos'}" data-sort="${sort || ''}">
+          <md-icon slot="start">${icon}</md-icon><div slot="headline">${esc(text)}</div></md-list-item>`;
+        const label = (t) => `<md-list-item><div slot="headline" style="opacity:.7;font-size:13px">${t}</div></md-list-item>`;
+        const render = (typed) => {
+          const q = (typed || '').trim(), out = [];
+          if (q) {
+            out.push(item('search', `「${q}」でリポジトリを検索`, q, 'repos'));
+            out.push(item('person_search', `「${q}」で開発者を検索`, q, 'users'));
+          }
+          if (state.interests.length) {
+            out.push(label('おすすめ'));
+            state.interests.slice(0, 3).forEach((it) => out.push(item('thumb_up', `おすすめ: ${it.label}`, `${it.q} stars:>500`, 'repos', 'stars')));
+          }
+          if (state.recent.length) {
+            out.push(label('履歴'));
+            state.recent.slice(0, 5).forEach((r) => out.push(item('history', r, r, 'repos')));
+          }
+          out.push(label('検索のヒント'));
+          out.push(item('local_fire_department', '今週の急上昇', `created:>${dateAgo(7)} stars:>100`, 'repos', 'stars'));
+          out.push(item('flag', '初心者向けIssue', 'good-first-issues:>5 stars:>500', 'repos', 'stars'));
+          out.push(item('memory', 'Rustで注目', 'language:rust stars:>2000', 'repos', 'stars'));
+          out.push(item('psychology', 'AI / LLM', 'topic:llm stars:>1000', 'repos', 'stars'));
+          out.push(item('location_on', '日本の開発者を探す', 'location:Japan followers:>500', 'users'));
+          $('sugList').innerHTML = out.join('');
+        };
+        render('');
+        sv.addEventListener('input', (e) => render(e.target.value || ''));
+        sv.addEventListener('search', (e) => { const v = (e.target.value || '').trim(); if (v) { searchFor(v, state.exploreMode); if (sv.close) sv.close(); } });
+        $('sugList').addEventListener('click', (e) => {
+          const it = e.target.closest('md-list-item[data-q]');
+          if (!it) return;
+          if (sv.close) sv.close();
+          searchFor(it.dataset.q, it.dataset.mode, it.dataset.sort);
+          render('');
+        });
+        $('advChip').addEventListener('click', () => { Object.assign(state.adv, { in: [], lang: '', starsMin: '', starsMax: '', forksMin: '', updated: '', license: '', topic: '', owner: '', forks: false, noArch: false, gfi: false, help: false, template: false, sort: '', location: '', followers: '' }); syncFilter(); renderAdvBadge(); notify('条件を解除しました'); runExploreSearch(); });
+        $('heroRepo').addEventListener('click', discoverRandomRepo);
+        renderAdvBadge();
+      }
+      async function discoverRandomRepo() {
+        notify('ランダムなリポジトリを探しています…');
+        const it = state.interests.length ? state.interests[Math.floor(Math.random() * state.interests.length)].q : 'stars:>3000';
+        try {
+          const page = 1 + Math.floor(Math.random() * 20);
+          const d = await ghFetch(`/search/repositories?q=${encodeURIComponent(it + ' stars:>1500')}&sort=stars&per_page=1&page=${page}`);
+          const r = d.items && d.items[0];
+          if (r) { burst(null); addXp(2); openRepoDetail(r.owner.login, r.name); }
+        } catch (e) { notify(e.message); }
+      }
+
+      // ---- advanced filter sheet ----
+      const OPT = (arr) => arr.map(([v, l]) => `<md-select-option value="${v}"><div slot="headline">${l}</div></md-select-option>`).join('');
+      function initFilter() {
+        const langs = ['JavaScript', 'TypeScript', 'Python', 'Rust', 'Go', 'Java', 'C', 'C++', 'C#', 'Ruby', 'PHP', 'Swift', 'Kotlin', 'Dart', 'Zig', 'Lua', 'Shell', 'HTML', 'CSS', 'Vue'];
+        $('fLang').innerHTML = OPT([['', '指定なし'], ...langs.map((l) => [l, l])]);
+        $('fLicense').innerHTML = OPT([['', '指定なし'], ['mit', 'MIT'], ['apache-2.0', 'Apache 2.0'], ['gpl-3.0', 'GPL 3.0'], ['bsd-3-clause', 'BSD 3-Clause'], ['mpl-2.0', 'MPL 2.0'], ['unlicense', 'Unlicense']]);
+        $('fUpdated').innerHTML = OPT([['', '指定なし'], ['7', '過去7日'], ['30', '過去30日'], ['90', '過去90日'], ['365', '過去1年']]);
+        $('fSort').innerHTML = OPT([['', 'ベストマッチ（自動）'], ['stars', 'スター数順'], ['forks', 'フォーク数順'], ['updated', '最近更新された順'], ['help-wanted-issues', 'help-wanted数順']]);
+        $('filterFab').addEventListener('click', () => { syncFilter(); $('filterSheet').show(); });
+        const upd = () => { $('fPreview').textContent = [...advParts(readAdv()), ...userParts(readAdv())].join(' ') || LL('(条件なし)', '(no filters)'); };
+        $('filterBody').addEventListener('input', upd); $('filterBody').addEventListener('change', upd); $('filterBody').addEventListener('click', () => setTimeout(upd, 0));
+        $('fApply').addEventListener('click', () => {
+          const sort = readAdv().sort;
+          Object.assign(state.adv, readAdv());
+          $('filterSheet').close(); renderAdvBadge();
+          if (sort) $('exploreSortSelect').value = 'best';
+          runExploreSearch(); burst($('filterFab'));
+        });
+        $('fReset').addEventListener('click', () => { $('advChip').click(); upd(); });
+      }
+      const seg = (id) => [...document.querySelectorAll(`#${id} md-segmented-button`)].filter((b) => b.hasAttribute('selected') || b.selected).map((b) => b.dataset.v);
+      function readAdv() {
+        const v = (id) => ($(id).value || '').trim(), on = (id) => $(id).hasAttribute('selected') || Boolean($(id).selected);
+        return { in: seg('fIn'), lang: v('fLang'), starsMin: v('fStarsMin'), starsMax: v('fStarsMax'), forksMin: v('fForksMin'), updated: v('fUpdated'), license: v('fLicense'),
+          topic: v('fTopic'), owner: v('fOwner'), forks: on('fForks'), noArch: on('fNoArch'), gfi: on('fGfi'), help: on('fHelp'), template: on('fTemplate'),
+          sort: v('fSort'), order: seg('fOrder')[0] || 'desc', location: v('fLocation'), followers: v('fFollowers') };
+      }
+      function syncFilter() {
+        const a = state.adv, set = (id, val) => { $(id).value = val; };
+        set('fLang', a.lang); set('fLicense', a.license); set('fUpdated', a.updated); set('fSort', a.sort);
+        set('fStarsMin', a.starsMin); set('fStarsMax', a.starsMax); set('fForksMin', a.forksMin); set('fTopic', a.topic); set('fOwner', a.owner);
+        set('fLocation', a.location); set('fFollowers', a.followers);
+        [['fForks', a.forks], ['fNoArch', a.noArch], ['fGfi', a.gfi], ['fHelp', a.help], ['fTemplate', a.template]].forEach(([id, on]) => { $(id).toggleAttribute('selected', on); $(id).selected = on; });
+        document.querySelectorAll('#fIn md-segmented-button').forEach((b) => { const on = a.in.includes(b.dataset.v); b.toggleAttribute('selected', on); b.selected = on; });
+        document.querySelectorAll('#fOrder md-segmented-button').forEach((b) => { const on = b.dataset.v === a.order; b.toggleAttribute('selected', on); b.selected = on; });
+        $('fPreview').textContent = [...advParts(a), ...userParts(a)].join(' ') || LL('(条件なし)', '(no filters)');
+      }
+
+      // ---- repository info tab ----
+      let repoCtx = null;
+      const fmtSize = (kb) => (kb >= 1024 ? (kb / 1024).toFixed(1) + ' MB' : kb + ' KB');
+      function cloneValues(r) {
+        return { https: r.clone_url, ssh: r.ssh_url, cli: `gh repo clone ${r.full_name}`, zip: `https://github.com/${r.full_name}/archive/refs/heads/${r.default_branch}.zip` };
+      }
+      function showClone() {
+        if (!repoCtx) return;
+        const v = cloneValues(repoCtx)[state.cloneKind];
+        $('cloneValue').textContent = v;
+        $('cloneCmd').classList.toggle('hidden', state.cloneKind === 'cli' || state.cloneKind === 'zip');
+        document.querySelectorAll('#cloneSet md-segmented-button').forEach((b) => { const on = b.dataset.v === state.cloneKind; b.toggleAttribute('selected', on); b.selected = on; });
+      }
+      function initRepoInfo() {
+        document.querySelectorAll('#cloneSet md-segmented-button').forEach((b) => b.addEventListener('click', () => { state.cloneKind = b.dataset.v; showClone(); }));
+        $('cloneCopy').addEventListener('click', () => repoCtx && copyText(cloneValues(repoCtx)[state.cloneKind], 'コピーしました'));
+        $('cloneCmd').addEventListener('click', () => repoCtx && copyText('git clone ' + cloneValues(repoCtx)[state.cloneKind], 'コピーしました'));
+        $('rdLinks').addEventListener('click', (e) => {
+          const c = e.target.closest('[data-copy]');
+          if (c) { e.stopPropagation(); copyText(c.dataset.copy, 'コピーしました'); return; }
+          const it = e.target.closest('md-list-item[data-open]');
+          if (it) window.open(it.dataset.open, '_blank', 'noopener');
+        });
+        Object.assign(EN, { 'コピーしました': 'Copied' });
+      }
+      async function renderRepoInfo(r) {
+        repoCtx = r;
+        const o = r.owner.login, n = r.name, b = r.default_branch;
+        showClone();
+        const pages = r.has_pages ? (n.toLowerCase() === `${o.toLowerCase()}.github.io` ? `https://${o}.github.io/` : `https://${o}.github.io/${n}/`) : '';
+        const links = [
+          pages && ['public', 'GitHub Pages', pages, pages],
+          r.homepage && ['home', 'ホームページ', r.homepage, /^https?:/.test(r.homepage) ? r.homepage : 'https://' + r.homepage],
+          ['code', 'コードエディタ (github.dev)', `https://github.dev/${r.full_name}`, `https://github.dev/${r.full_name}`],
+          ['cloud', 'Codespaces', `https://codespaces.new/${r.full_name}`, `https://codespaces.new/${r.full_name}`],
+          ['hub', 'jsDelivr CDN', `https://cdn.jsdelivr.net/gh/${r.full_name}@${b}/`, `https://cdn.jsdelivr.net/gh/${r.full_name}@${b}/`],
+          ['article', 'README (raw)', `https://raw.githubusercontent.com/${r.full_name}/${b}/README.md`, `https://raw.githubusercontent.com/${r.full_name}/${b}/README.md`],
+          r.has_wiki && ['menu_book', 'Wiki', `${r.html_url}/wiki`, `${r.html_url}/wiki`],
+          r.has_discussions && ['forum', 'Discussions', `${r.html_url}/discussions`, `${r.html_url}/discussions`],
+          ['data_object', 'API', r.url, ''],
+          ['verified', 'バッジ (Markdown)', `![stars](https://img.shields.io/github/stars/${r.full_name}?style=social)`, '']
+        ].filter(Boolean);
+        $('rdLinks').innerHTML = links.map(([ic, name, text, open]) => `<md-list-item type="button"${open ? ` data-open="${esc(open)}"` : ''}>
+          <md-icon slot="start">${ic}</md-icon><div slot="headline">${name}</div><div slot="supporting-text">${esc(text)}</div>
+          <md-icon-button slot="actions" data-copy="${esc(text)}" aria-label="copy"><md-icon>content_copy</md-icon></md-icon-button></md-list-item>`).join('');
+        $('rdTopics').innerHTML = '';
+        (r.topics || []).forEach((t) => { const c = document.createElement('md-assist-chip'); c.setAttribute('label', t); c.addEventListener('click', () => searchFor('topic:' + t, 'repos', 'stars')); $('rdTopics').appendChild(c); });
+        $('rdLangs').textContent = ''; $('rdContribs').textContent = '';
+        try {
+          const L = await ghFetch(`/repos/${encodeURIComponent(o)}/${encodeURIComponent(n)}/languages`);
+          const tot = Object.values(L).reduce((s, x) => s + x, 0) || 1;
+          $('rdLangs').innerHTML = `<div class="langbar">${Object.entries(L).map(([k, v]) => `<i title="${esc(k)}" style="width:${(v / tot * 100).toFixed(1)}%;background:${langColor(k)}"></i>`).join('')}</div>
+            <div class="legend">${Object.entries(L).slice(0, 8).map(([k, v]) => `<span class="lang"><i class="lang-dot" style="background:${langColor(k)}"></i>${esc(k)} ${(v / tot * 100).toFixed(1)}%</span>`).join('')}</div>`;
+        } catch (e) { /* optional */ }
+        try {
+          const C = await ghFetch(`/repos/${encodeURIComponent(o)}/${encodeURIComponent(n)}/contributors?per_page=12`);
+          $('rdContribs').innerHTML = '';
+          (C || []).forEach((u) => { const a = document.createElement('md-avatar'); a.setAttribute('src', u.avatar_url); a.setAttribute('alt', u.login); a.title = u.login; a.style.cursor = 'pointer'; a.addEventListener('click', () => openUserDetail(u.login)); $('rdContribs').appendChild(a); });
+        } catch (e) { /* optional */ }
+        const extra = [['event', `${LL('作成', 'Created')}: ${new Date(r.created_at).toLocaleDateString(state.lang === 'en' ? 'en-US' : 'ja-JP')}`], ['update', `${LL('最終push', 'Pushed')}: ${ago(r.pushed_at)}`], ['hard_drive', fmtSize(r.size)]];
+        if (r.archived) extra.push(['inventory_2', 'Archived']);
+        if (r.fork) extra.push(['fork_right', 'Fork']);
+        extra.forEach(([ic, label]) => { const c = document.createElement('md-assist-chip'); c.setAttribute('label', label); c.innerHTML = `<md-icon slot="icon">${ic}</md-icon>`; $('rdStatsChips').appendChild(c); });
+      }
+
+      // ================= v2: SETUP WIZARD =================
+      const INTERESTS = [['TypeScript', 'language:typescript'], ['Python', 'language:python'], ['Rust', 'language:rust'], ['Go', 'language:go'], ['AI / LLM', 'topic:llm'],
+        ['Web', 'topic:web'], ['CLI', 'topic:cli'], ['Game dev', 'topic:game-development'], ['Design system', 'topic:design-system'], ['Self-hosted', 'topic:self-hosted']];
+      const WZ = { i: 0, n: 5 };
+      function seedDot(hex) { return `<button class="seed-dot${hex.toLowerCase() === state.seed.toLowerCase() ? ' on' : ''}" style="background:${hex}" data-hex="${hex}" aria-label="${hex}"></button>`; }
+      function wzRender() {
+        document.querySelectorAll('.wz-page').forEach((p, k) => { p.classList.toggle('on', k === WZ.i); p.classList.toggle('past', k < WZ.i); });
+        $('wizard').style.setProperty('--s', WZ.i);
+        $('wzDots').innerHTML = Array.from({ length: WZ.n }, (_, k) => `<i class="${k === WZ.i ? 'on' : ''}"></i>`).join('');
+        $('wzBack').classList.toggle('hidden', WZ.i === 0);
+        $('wzSkip').classList.toggle('hidden', WZ.i === WZ.n - 1);
+        $('wzNext').querySelector('md-icon').textContent = WZ.i === WZ.n - 1 ? 'check' : 'arrow_forward';
+        $('wzHello').textContent = greet();
+        $('wzGhGray').toggleAttribute('selected', state.variant === 'mono');
+        $('wzLang').setAttribute('label', LL('日本語 (日本)', 'English'));
+        $('wzSeeds').innerHTML = PRESETS.map(seedDot).join('');
+        document.querySelectorAll('#wzMode md-segmented-button').forEach((b) => { const on = b.dataset.v === state.mode; b.toggleAttribute('selected', on); b.selected = on; });
+      }
+      function openWizard() { document.body.style.overflow = 'hidden'; $('wizard').classList.remove('hidden'); wzRender(); }
+      function wzFinish() {
+        const tk = '';
+        if (tk && !state.me) accLogin(tk);
+        storage.set('gittle_setup', true);
+        $('wizard').classList.add('hidden'); document.body.style.overflow = '';
+        burst(null); notify('ようこそ！'); renderXp();
+      }
+      function initWizard() {
+        $('wzNext').addEventListener('click', () => { if (WZ.i === WZ.n - 1) wzFinish(); else { WZ.i++; wzRender(); } });
+        $('wzBack').addEventListener('click', () => { WZ.i = Math.max(0, WZ.i - 1); wzRender(); });
+        $('wzSkip').addEventListener('click', wzFinish);
+        $('wzInfo').addEventListener('click', () => notify('Gittle: GitHubの検索・発見ツール'));
+        $('wzLang').addEventListener('click', () => { setLang(state.lang === 'en' ? 'ja' : 'en'); wzRender(); });
+        $('wzGhGray').addEventListener('click', () => setTimeout(() => CE.setVariant(($('wzGhGray').hasAttribute('selected') || $('wzGhGray').selected) ? 'mono' : 'expressive'), 0));
+        $('wzSeeds').addEventListener('click', (e) => { const d = e.target.closest('.seed-dot'); if (d) { CE.setSeed(d.dataset.hex); setTimeout(wzRender, 80); } });
+        document.querySelectorAll('#wzMode md-segmented-button').forEach((b) => b.addEventListener('click', () => { CE.setMode(b.dataset.v); }));
+        $('wzInterests').innerHTML = '';
+        INTERESTS.forEach(([label, q]) => {
+          const c = document.createElement('md-filter-chip');
+          c.setAttribute('label', label); c.dataset.q = q;
+          if (state.interests.some((i) => i.q === q)) c.setAttribute('selected', '');
+          c.addEventListener('click', () => setTimeout(() => {
+            state.interests = [...$('wzInterests').querySelectorAll('md-filter-chip')].filter((x) => x.hasAttribute('selected') || x.selected).map((x) => ({ label: x.getAttribute('label'), q: x.dataset.q }));
+            storage.set('gittle_interests', state.interests);
+          }, 0));
+          $('wzInterests').appendChild(c);
+        });
+        $('redoSetupItem').addEventListener('click', () => { WZ.i = 0; openWizard(); });
+      }
+
+
+      // ================= MY ACCOUNT (PAT) =================
+      const ACC = { seq: 0 };
+      const SET_T = { 'embed': ['埋め込みコード', 'プロフィール・リポジトリ紹介'], 'privacy': ['System WebView', 'プライバシーポリシー'], 'set-lang': ['言語', '表示言語'], 'set-theme': ['外観とテーマ', '配色とモード'], 'set-api': ['GitHub API 設定', 'トークンとレート制限'], 'set-data': ['データ管理', 'お気に入りと初期化'], 'set-about': ['このアプリの情報', '開発者とUIライブラリ'] };
+      async function accLogin(tk) {
+        const old = state.token; state.token = tk; setLoading(true);
+        try {
+          const u = await ghFetch('/user');
+          storage.set('gittle_token', tk);
+          state.me = { login: u.login, name: u.name, avatar_url: u.avatar_url, html_url: u.html_url, bio: u.bio, followers: u.followers, following: u.following, public_repos: u.public_repos };
+          storage.set('gittle_me', state.me);
+          $('accToken').value = ''; notify('ログインしました'); if ($('wzLoginStat')) $('wzLoginStat').textContent = '@' + u.login;
+        } catch (e) { state.token = old; notify('トークンが正しくありません'); }
+        setLoading(false); renderAccount();
+      }
+      function accLogout() {
+        state.me = null; state.token = ''; storage.set('gittle_me', null); storage.set('gittle_token', '');
+        $('githubTokenInput').value = ''; notify('ログアウトしました'); renderAccount();
+      }
+      async function renderAccount() {
+        const me = state.me, on = Boolean(me && state.token);
+        $('accMain').classList.toggle('hidden', !on); $('accLogout').classList.toggle('hidden', !on);
+        $('accAvatar').setAttribute('src', on ? me.avatar_url : '');
+        $('accName').textContent = on ? (me.name || me.login) : 'ゲスト';
+        $('accSub').textContent = on ? '@' + me.login : 'ログインするとスターやおすすめが見られます';
+        $('accBio').textContent = on ? (me.bio || '') : '';
+        $('accPrimaryLbl').textContent = on ? 'プロフィールを開く' : 'GitHubでログイン'; $('accPrimaryIcon').textContent = on ? 'person' : 'login';
+        $('accStats').innerHTML = on ? `<md-assist-chip label="Lv.${lvOf(state.xp)}"></md-assist-chip><md-assist-chip label="${formatNumber(me.followers)} followers"></md-assist-chip><md-assist-chip label="${formatNumber(me.following)} following"></md-assist-chip><md-assist-chip label="${formatNumber(me.public_repos)} repos"></md-assist-chip>` : '';
+        if (!on) return;
+        const seq = ++ACC.seq; setLoading(true);
+        try {
+          const [stars, mine, orgs, fol] = await Promise.all([ghFetch('/user/starred?per_page=6'), ghFetch('/user/repos?per_page=100&sort=pushed&direction=asc&affiliation=owner'), ghFetch('/user/orgs').catch(() => []), ghFetch('/user/following?per_page=12').catch(() => [])]);
+          if (seq !== ACC.seq) return;
+          const fill = (id, arr, empty) => { const el = $(id); el.innerHTML = ''; if (!arr.length) el.innerHTML = `<span>${empty}</span>`; arr.forEach((r, i) => { const c = createRepoCard(r); c.style.setProperty('--i', i); el.appendChild(c); }); };
+          fill('accStars', stars, 'まだスターがありません');
+          const chips = (arr) => arr.map((u) => `<md-assist-chip data-u="${esc(u.login)}" label="${esc(u.login)}"></md-assist-chip>`).join('') || '<span>なし</span>';
+          $('accOrgs').innerHTML = chips(orgs); $('accFollow').innerHTML = chips(fol);
+          const cut = Date.now() - 90 * 864e5;
+          const stale = mine.filter((r) => !r.fork && !r.archived && new Date(r.pushed_at) < cut).slice(0, 8);
+          const list = $('accStale'); list.innerHTML = stale.length ? '' : '<md-list-item><div slot="headline">すべて最近更新されています 🎉</div></md-list-item>';
+          stale.forEach((r) => {
+            const it = document.createElement('md-list-item'); it.setAttribute('type', 'button');
+            it.innerHTML = `<md-icon slot="start">schedule</md-icon><div slot="headline">${esc(r.name)}</div><div slot="supporting-text">${esc(ago(r.pushed_at))}${r.language ? ' · ' + esc(r.language) : ''}</div><md-icon slot="actions">chevron_right</md-icon>`;
+            it.addEventListener('click', () => openRepoDetail(r.owner.login, r.name)); list.appendChild(it);
+          });
+          const cnt = {}; mine.forEach((r) => { if (r.language) cnt[r.language] = (cnt[r.language] || 0) + 1; });
+          const top = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0];
+          const q = top ? `language:"${top[0]}" stars:>500 pushed:>${dateAgo(90)}` : (state.interests[0] ? state.interests[0].q : 'stars:>5000');
+          const known = new Set([...stars, ...mine].map((r) => r.full_name));
+          const rec = await ghFetch(`/search/repositories?q=${encodeURIComponent(q)}&sort=stars&per_page=12`);
+          if (seq !== ACC.seq) return;
+          fill('accRec', rec.items.filter((r) => !known.has(r.full_name)).slice(0, 6), 'おすすめが見つかりませんでした');
+        } catch (e) { notify(e.message); }
+        setLoading(false);
+      }
+      function initAccount() {
+        const lo = $('loginDialog'), rd = $('confirmResetDialog'), dlg = { show() { lo.classList.remove('hidden'); setTimeout(() => $('accToken').focus(), 60); }, close() { lo.classList.add('hidden'); lo.classList.remove('show-policy'); $('accPolicy').textContent = 'プライバシーポリシー'; } };
+        $('loginPolicy').innerHTML = document.querySelector('#view-privacy .webpage').innerHTML;
+        $('accPolicy').addEventListener('click', () => { const on = lo.classList.toggle('show-policy'); $('accPolicy').textContent = on ? 'ログインに戻る' : 'プライバシーポリシー'; });
+        const go = () => { const t = ($('accToken').value || '').trim(); if (!t) return notify('トークンを入力してください'); dlg.close(); accLogin(t); };
+        $('accPrimary').addEventListener('click', () => { if (state.me && state.token) openUserDetail(state.me.login); else { $('accToken').value = ''; dlg.show(); } });
+        $('accLoginBtn').addEventListener('click', go);
+        $('accToken').addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
+        $('accCancel').addEventListener('click', () => { if (lo.classList.contains('show-policy')) { lo.classList.remove('show-policy'); $('accPolicy').textContent = 'プライバシーポリシー'; } else dlg.close(); });
+        $('accHelp').addEventListener('click', () => window.open('https://github.com/settings/tokens', '_blank', 'noopener'));
+        $('accLogout').addEventListener('click', accLogout);
+        $('accNewRepo').addEventListener('click', () => window.open('https://github.com/new', '_blank', 'noopener'));
+        $('wzLogin').addEventListener('click', () => dlg.show());
+        $('accMain').addEventListener('click', (e) => { const c = e.target.closest('[data-u]'); if (c) openUserDetail(c.dataset.u); });
+        const to = (id, view) => $(id).addEventListener('click', () => { $('githubTokenInput').value = state.token || ''; CE.syncUI(); showView(view, true); });
+        to('accSetEmbed', 'embed'); to('sNavEmbed', 'embed'); to('sNavPrivacy', 'privacy'); 
+        to('sNavTheme', 'set-theme'); to('sNavLang', 'set-lang'); to('sNavApi', 'set-api'); to('sNavData', 'set-data'); to('sNavAbout', 'set-about');
+        $('langSet').addEventListener('click', () => setTimeout(renderAccount, 50));
+        const applyAnim = (off) => { storage.set('gittle_noanim', off); document.documentElement.classList.toggle('no-anim', off); $('setAnim').toggleAttribute('selected', !off); };
+        applyAnim(storage.get('gittle_noanim', false));
+        $('setAnim').addEventListener('change', (e) => applyAnim(!e.target.selected));
+        $('resetAllItem').addEventListener('click', () => rd.show());
+        $('cancelResetBtn').addEventListener('click', () => rd.close());
+        $('confirmResetBtn').addEventListener('click', () => {
+          try { Object.keys(localStorage).filter((k) => k.startsWith('gittle_')).forEach((k) => localStorage.removeItem(k)); } catch (e) {}
+          location.reload();
+        });
+      }
+      const GHLOGO = '<svg slot="icon" viewBox="0 0 16 16" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>';
+      Object.assign(EN, {
+        'マイ': 'Me', 'マイアカウント': 'My account', 'プロフィールとおすすめ': 'Profile and picks', 'GitHubアカウントでログイン': 'Sign in with GitHub',
+        'Personal Access Token (PAT) を入力すると、自分のスターやプロフィール、おすすめが見られます。本人確認のみで、書き込み権限は不要です。': 'Enter a Personal Access Token (PAT) to see your stars, profile and picks. It is only used to verify who you are; no write access needed.',
+        'ログイン': 'Sign in', 'ログアウト': 'Sign out', 'トークンを作成': 'Create a token', 'スターしたリポジトリ': 'Starred repositories', 'あなたへのおすすめ': 'Recommended for you',
+        '最近更新してない！': 'Not updated lately!', 'アプリ設定': 'App settings', 'ログインとプロフィール': 'Sign-in and profile', 'アニメーションを使う': 'Use animations',
+        'アプリを初期化': 'Reset app', '設定・トークン・お気に入りをすべて削除': 'Delete all settings, token and favorites', 'アプリを初期化しますか？': 'Reset the app?',
+        '設定、トークン、ログイン情報、お気に入りがすべて削除されます。': 'All settings, token, sign-in info and favorites will be deleted.', '初期化する': 'Reset',
+        'このアプリについて': 'About this app', 'Gittle の開発者': 'Developer of Gittle', '開発者の GitHub': "Developer's GitHub", 'UI ライブラリ (GitHub)': 'UI library (GitHub)', 'UI ライブラリのサイト': 'UI library website',
+        'ログインしました': 'Signed in', 'ログアウトしました': 'Signed out', 'トークンが正しくありません': 'Invalid token', 'トークンを入力してください': 'Enter a token',
+        'まだスターがありません': 'No stars yet', 'おすすめが見つかりませんでした': 'No picks found', 'すべて最近更新されています 🎉': 'Everything is up to date 🎉'
+      });
+
+
+      // ================= EMBED (static card, no CDN / no API) =================
+      const EMB = { c: null };
+      const embCol = (n, f) => getComputedStyle(document.documentElement).getPropertyValue('--md-sys-color-' + n).trim() || f;
+      function embBuild(o) {
+        const c = { s: embCol('surface-container-high', '#ece6f0'), t: embCol('on-surface', '#1d1b20'), v: embCol('on-surface-variant', '#49454f'), p: embCol('primary', '#6750a4'), pc: embCol('primary-container', '#eaddff'), oc: embCol('on-primary-container', '#21005d'), o: embCol('outline-variant', '#cac4d0') };
+        return `<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>*{box-sizing:border-box}body{margin:0;padding:6px;font-family:system-ui,"Noto Sans JP",sans-serif}a{display:flex;flex-direction:column;gap:10px;padding:18px;border-radius:28px;background:${c.s};color:${c.t};text-decoration:none;border:1px solid ${c.o}}.r{display:flex;align-items:center;gap:12px}img{width:48px;height:48px;border-radius:50%;object-fit:cover}b{font-size:17px}small{color:${c.v}}p{margin:0;font-size:14px;color:${c.v}}.c{display:inline-block;padding:4px 12px;border-radius:999px;background:${c.pc};color:${c.oc};font-size:12px;margin:0 6px 4px 0}.f{font-size:11px;color:${c.p};font-weight:600}</style></head><body><a href="${esc(o.url)}" target="_blank" rel="noopener"><div class="r"><img src="${esc(o.avatar)}" alt=""><div><b>${esc(o.title)}</b><br><small>${esc(o.sub)}</small></div></div>${o.desc ? `<p>${esc(o.desc)}</p>` : ''}<div>${o.chips.map((t) => `<span class="c">${esc(t)}</span>`).join('')}</div><span class="f">GitHub · Gittle</span></a></body></html>`;
+      }
+      const embUser = (u) => ({ url: u.html_url, avatar: u.avatar_url, title: u.name || u.login, sub: '@' + u.login, desc: u.bio || '', chips: [`${formatNumber(u.followers || 0)} followers`, `${formatNumber(u.public_repos || 0)} repos`].concat(u.location ? [u.location] : []) });
+      const embRepo = (r) => ({ url: r.html_url, avatar: r.owner ? r.owner.avatar_url : '', title: r.full_name, sub: r.language || '', desc: r.description || '',
+        chips: ['★ ' + formatNumber(r.stargazers_count || 0), 'Forks ' + formatNumber(r.forks_count || 0)].concat(r.license && r.license.spdx_id && r.license.spdx_id !== 'NOASSERTION' ? [r.license.spdx_id] : []).concat((r.topics || []).slice(0, 3)) });
+      function embMake(o) {
+        const html = embBuild(o), a = html.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+        return { html, code: `<iframe srcdoc="${a}" width="440" height="210" style="border:0;border-radius:28px;max-width:100%" loading="lazy" sandbox="allow-popups allow-popups-to-escape-sandbox" title="${esc(o.title)}"></iframe>` };
+      }
+      async function embResolve(text) {
+        const t = (text || '').trim();
+        const m = t.match(/github\.com\/([\w.-]+)(?:\/([\w.-]+))?/i) || t.match(/^@?([\w.-]+)(?:\/([\w.-]+))?$/);
+        if (!m) { notify('GitHubのURLか名前を入力してください'); return null; }
+        setLoading(true);
+        try { return m[2] ? embRepo(await ghFetch(`/repos/${m[1]}/${m[2].replace(/\.git$/, '')}`)) : embUser(await ghFetch(`/users/${m[1]}`)); }
+        catch (e) { notify(e.message); return null; } finally { setLoading(false); }
+      }
+      function embShow(o) {
+        EMB.c = embMake(o); $('embOut').classList.remove('hidden'); $('embPrev').srcdoc = EMB.c.html; $('embCode').textContent = EMB.c.code;
+      }
+      function initEmbed() {
+        const run = async (t) => { const o = await embResolve(t); if (o) embShow(o); };
+        const txt = (e) => e.dataTransfer.getData('text/uri-list') || e.dataTransfer.getData('text/plain');
+        $('embGen').addEventListener('click', () => run($('embInput').value));
+        $('embInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') run($('embInput').value); });
+        $('embCopy').addEventListener('click', () => EMB.c && copyText(EMB.c.code, '埋め込みコードをコピーしました'));
+        $('embCopyHtml').addEventListener('click', () => EMB.c && copyText(EMB.c.html, 'HTMLをコピーしました'));
+        const zone = (el, on) => { el.addEventListener('dragover', (e) => { e.preventDefault(); el.classList.add('over'); }); el.addEventListener('dragleave', () => el.classList.remove('over')); el.addEventListener('drop', (e) => { e.preventDefault(); el.classList.remove('over'); on(txt(e)); }); };
+        zone($('embDrop'), run);
+        zone($('dragDock'), async (t) => { const o = await embResolve(t); if (o) copyText(embMake(o).code, '埋め込みコードをコピーしました'); });
+        document.addEventListener('dragstart', (e) => { if (e.target.draggable && e.target.closest && e.target.closest('.card-grid')) $('dragDock').classList.remove('hidden'); });
+        document.addEventListener('dragend', () => $('dragDock').classList.add('hidden'));
+        $('udEmbed').addEventListener('click', () => state.currentUser && copyText(embMake(embUser(state.currentUser)).code, '埋め込みコードをコピーしました'));
+        $('rdEmbed').addEventListener('click', () => state.currentRepo && copyText(embMake(embRepo(state.currentRepo)).code, '埋め込みコードをコピーしました'));
+      }
+      Object.assign(EN, {
+        '埋め込みコード': 'Embed code', 'プロフィール・リポジトリ紹介': 'Profile / repo card', 'プライバシーポリシー': 'Privacy policy', 'データの扱い': 'How data is handled', 'スキーム': 'Scheme', 'モード': 'Mode', 'ハーモニー': 'Harmony', 'プリセット': 'Presets', '配色ロール': 'Color roles',
+        'シード色': 'Seed color', 'ランダム配色': 'Random colors', '配色をリセット': 'Reset colors', 'ここにドラッグ＆ドロップ': 'Drag and drop here', 'ユーザー・リポジトリのカード、または GitHub の URL': 'A user/repo card, or a GitHub URL', '生成': 'Generate',
+        'iframeコードをコピー': 'Copy iframe code', 'HTMLのみコピー': 'Copy HTML only', '埋め込みコードをコピーしました': 'Embed code copied', 'ここにドロップで埋め込みコードをコピー': 'Drop here to copy embed code', 'GitHubのURLか名前を入力してください': 'Enter a GitHub URL or name',
+        '埋め込みは静的なカードです。取得済みの情報だけを使い、CDN や GitHub API は使いません。': 'The embed is a static card. It uses only fetched data, no CDN or GitHub API.'
+      });
+
+      // WIRE UP EVENTS
+      window.addEventListener('DOMContentLoaded', () => {
+        CE.init();
+
+        // Top Bar back & settings
+        const topBar = document.getElementById('topBar');
+        topBar.addEventListener('back', () => goBack());
+        document.getElementById('btnSettings').addEventListener('click', () => {
+          document.getElementById('githubTokenInput').value = state.token || '';
+          CE.syncUI();
+          showView('settings', true);
+        });
+
+        // Navigation Rail & Bottom Bar
+        ['explore', 'devs', 'saved', 'account'].forEach(name => {
+          document.getElementById(`rail-${name}`).addEventListener('click', () => {
+            state.viewStack = [name];
+            showView(name, false);
+          });
+          document.getElementById(`tab-${name}`).addEventListener('click', () => {
+            state.viewStack = [name];
+            showView(name, false);
+          });
+        });
+
+        // Random Discover FABs
+        document.getElementById('railDiscoverFab').addEventListener('click', () => { document.getElementById('githubTokenInput').value = state.token || ''; CE.syncUI(); showView('settings', true); });
+        document.getElementById('mobileDiscoverFab').addEventListener('click', () => { document.getElementById('githubTokenInput').value = state.token || ''; CE.syncUI(); showView('settings', true); });
+
+        // Explore Search Bar
+        const exploreBar = document.getElementById('exploreSearchBar');
+        exploreBar.addEventListener('search', (e) => {
+          state.exploreQuery = e.target.value || '';
+          runExploreSearch();
+        });
+        exploreBar.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            state.exploreQuery = exploreBar.value || '';
+            runExploreSearch();
+          }
+        });
+        exploreBar.addEventListener('clear', () => {
+          state.exploreQuery = '';
+          runExploreSearch();
+        });
+
+        // Explore Mode Segmented Buttons
+        document.getElementById('segRepos').addEventListener('click', () => {
+          state.exploreMode = 'repos';
+          document.getElementById('exploreFilterChips').classList.remove('hidden');
+          document.getElementById('exploreSortSelect').classList.remove('hidden');
+          runExploreSearch();
+        });
+        document.getElementById('segUsers').addEventListener('click', () => {
+          state.exploreMode = 'users';
+          document.getElementById('exploreFilterChips').classList.add('hidden');
+          document.getElementById('exploreSortSelect').classList.add('hidden');
+          runExploreSearch();
+        });
+
+        // Explore Sort Select
+        document.getElementById('exploreSortSelect').addEventListener('change', (e) => {
+          state.exploreSort = e.target.value;
+          runExploreSearch();
+        });
+
+        // Explore Filter Chips
+        document.querySelectorAll('#exploreFilterChips md-filter-chip').forEach(chip => {
+          chip.addEventListener('click', () => {
+            const mod = chip.getAttribute('data-mod');
+            setTimeout(() => {
+              if (chip.hasAttribute('selected') || chip.selected) {
+                state.exploreModifiers.add(mod);
+              } else {
+                state.exploreModifiers.delete(mod);
+              }
+              runExploreSearch();
+            }, 0);
+          });
+        });
+
+        // Dev Search Bar & Preset Chips
+        const devBar = document.getElementById('devSearchBar');
+        devBar.addEventListener('search', (e) => runDevSearch(e.target.value || ''));
+        devBar.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') runDevSearch(devBar.value || '');
+        });
+        document.querySelectorAll('#devPresetChips md-assist-chip').forEach(chip => {
+          chip.addEventListener('click', () => {
+            runDevSearch(chip.getAttribute('data-query'));
+          });
+        });
+
+        // User Detail Save & Repo Sort
+        document.getElementById('udSaveBtn').addEventListener('click', () => {
+          if (!state.currentUser) return;
+          const idx = state.savedUsers.findIndex(u => u.login === state.currentUser.login);
+          if (idx >= 0) {
+            state.savedUsers.splice(idx, 1);
+            notify(`@${state.currentUser.login} を解除しました`);
+          } else {
+            state.savedUsers.unshift({
+              login: state.currentUser.login,
+              name: state.currentUser.name,
+              avatar_url: state.currentUser.avatar_url
+            });
+            notify(`@${state.currentUser.login} を保存しました`);
+            burst(document.getElementById('udSaveBtn'));
+            addXp(10);
+          }
+          storage.set('gittle_saved_users', state.savedUsers);
+        });
+        document.getElementById('udRepoSort').addEventListener('change', renderUserReposList);
+
+        // Repo Detail Save, Tabs, Contents, Issues
+        document.getElementById('rdSaveBtn').addEventListener('click', () => {
+          if (!state.currentRepo) return;
+          const idx = state.savedRepos.findIndex(r => r.full_name === state.currentRepo.full_name);
+          if (idx >= 0) {
+            state.savedRepos.splice(idx, 1);
+            notify(`${state.currentRepo.full_name} を解除しました`);
+          } else {
+            state.savedRepos.unshift({
+              full_name: state.currentRepo.full_name,
+              description: state.currentRepo.description
+            });
+            notify(`${state.currentRepo.full_name} を保存しました`);
+            burst(document.getElementById('rdSaveBtn'));
+            addXp(10);
+          }
+          storage.set('gittle_saved_repos', state.savedRepos);
+        });
+
+        document.getElementById('tabInfo').addEventListener('click', () => switchRepoTab('info'));
+        document.getElementById('tabCode').addEventListener('click', () => switchRepoTab('code'));
+        document.getElementById('tabIssues').addEventListener('click', () => switchRepoTab('issues'));
+        document.getElementById('tabRelease').addEventListener('click', () => switchRepoTab('release'));
+
+        document.getElementById('rdUpDirBtn').addEventListener('click', () => {
+          const parts = state.currentPath.split('/');
+          parts.pop();
+          loadRepoContents(parts.join('/'));
+        });
+        document.getElementById('rdCloseFileBtn').addEventListener('click', () => {
+          document.getElementById('rdFileCard').classList.add('hidden');
+        });
+
+        document.getElementById('issOpen').addEventListener('click', () => loadRepoIssues('open'));
+        document.getElementById('issClosed').addEventListener('click', () => loadRepoIssues('closed'));
+        document.getElementById('issAll').addEventListener('click', () => loadRepoIssues('all'));
+
+        // Settings controls (theme + language handled by CE / i18n)
+        document.getElementById('saveTokenBtn').addEventListener('click', () => {
+          const val = document.getElementById('githubTokenInput').value.trim();
+          state.token = val;
+          storage.set('gittle_token', val);
+          notify('GitHub Tokenを保存しました');
+        });
+
+        document.getElementById('clearTokenBtn').addEventListener('click', () => {
+          state.token = '';
+          document.getElementById('githubTokenInput').value = '';
+          storage.set('gittle_token', '');
+          notify('GitHub Tokenをクリアしました');
+        });
+
+        const clearDialog = document.getElementById('confirmClearDialog');
+        document.getElementById('clearSavedDataItem').addEventListener('click', () => clearDialog.show());
+        document.getElementById('cancelClearBtn').addEventListener('click', () => clearDialog.close());
+        document.getElementById('confirmClearBtn').addEventListener('click', () => {
+          state.savedUsers = [];
+          state.savedRepos = [];
+          storage.set('gittle_saved_users', []);
+          storage.set('gittle_saved_repos', []);
+          clearDialog.close();
+          notify('お気に入りデータを削除しました');
+        });
+
+        // Initial Data Fetch
+        runExploreSearch();
+        runDevSearch('followers:>10000');
+        initHero();
+        initSearch();
+        initFilter();
+        initRepoInfo();
+        initAccount();
+        initEmbed();
+        initWizard();
+        renderXp();
+        initLang();
+        if (!storage.get('gittle_setup', false)) openWizard();
+      });
+    })();
+  </script>
+</body>
+</html>
