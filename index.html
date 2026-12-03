@@ -599,7 +599,7 @@
           <md-list-item type="button" id="ceReset"><md-icon slot="start">restart_alt</md-icon><div slot="headline">配色をリセット</div><md-icon slot="actions">chevron_right</md-icon></md-list-item>
         </md-list>
         <span class="sec-title">スキーム</span>
-        <div id="ceVariantSet" class="pick-list"><md-list><md-list-item type="button" data-v="tonal"><div slot="headline">トーナル</div><md-icon slot="end" class="chk">check</md-icon></md-list-item><md-list-item type="button" data-v="expressive"><div slot="headline">エクスプレッシブ</div><md-icon slot="end" class="chk">check</md-icon></md-list-item><md-list-item type="button" data-v="vibrant"><div slot="headline">ビビッド</div><md-icon slot="end" class="chk">check</md-icon></md-list-item></md-list></div>
+        <div id="ceVariantSet" class="pick-list"><md-list><md-list-item type="button" data-v="tonal"><div slot="headline">トーナル</div><md-icon slot="end" class="chk">check</md-icon></md-list-item><md-list-item type="button" data-v="expressive"><div slot="headline">エクスプレッシブ</div><md-icon slot="end" class="chk">check</md-icon></md-list-item><md-list-item type="button" data-v="vibrant"><div slot="headline">ビビッド</div><md-icon slot="end" class="chk">check</md-icon></md-list-item><md-list-item type="button" data-v="mono"><div slot="headline">GH gray</div><div slot="supporting-text">Material You モノクローム</div><md-icon slot="end" class="chk">check</md-icon></md-list-item></md-list></div>
         <span class="sec-title">モード</span>
         <div id="ceDarkSet" class="pick-list"><md-list><md-list-item type="button" data-v="light"><div slot="headline">ライト</div><md-icon slot="end" class="chk">check</md-icon></md-list-item><md-list-item type="button" data-v="dark"><div slot="headline">ダーク</div><md-icon slot="end" class="chk">check</md-icon></md-list-item><md-list-item type="button" data-v="auto"><div slot="headline">自動</div><md-icon slot="end" class="chk">check</md-icon></md-list-item></md-list></div>
         <span class="sec-title">ハーモニー</span><div id="ceHarmony" class="row-start"></div>
@@ -656,8 +656,8 @@
     </div>
 
     <md-fab id="filterFab" class="fab-2" label="条件検索" aria-label="条件検索"><md-icon slot="icon">tune</md-icon></md-fab>
-    <md-fab id="mobileDiscoverFab" class="fab-floating" label="開発者とであう" aria-label="ランダムに開発者と出会う">
-      <md-icon slot="icon">casino</md-icon>
+    <md-fab id="mobileDiscoverFab" class="fab-floating" label="設定" aria-label="設定">
+      <md-icon slot="icon">settings</md-icon>
     </md-fab>
 
     <md-navigation-bar id="navBar" class="mobile-nav">
@@ -733,6 +733,7 @@
     <div class="wz-pages">
       <section class="wz-page on"><h1 id="wzHello">こんにちは</h1><md-assist-chip id="wzLang" label="日本語 (日本)"><md-icon slot="icon">language</md-icon></md-assist-chip></section>
       <section class="wz-page"><h1>色を選ぼう</h1><p>あとから設定でいつでも変えられます</p><div id="wzSeeds" class="row-start"></div>
+        <div class="row-start"><md-filter-chip id="wzGhGray" label="GH gray"></md-filter-chip><span>シックなGithubファン向け</span></div>
         <md-segmented-button-set id="wzMode" variant="outlined">
           <md-segmented-button data-v="light" label="ライト"></md-segmented-button>
           <md-segmented-button data-v="dark" label="ダーク"></md-segmented-button>
@@ -1875,14 +1876,37 @@
         });
       }
 
+      // ================= GH gray (Material You monochrome scheme) =================
+      const GHG = {
+        light: { 'primary': '#24292f', 'on-primary': '#ffffff', 'primary-container': '#dde2e8', 'on-primary-container': '#1f2328', 'secondary': '#57606a', 'on-secondary': '#ffffff', 'secondary-container': '#e6eaef', 'on-secondary-container': '#1f2328',
+          'tertiary': '#6e7781', 'on-tertiary': '#ffffff', 'tertiary-container': '#eaeef2', 'on-tertiary-container': '#1f2328', 'background': '#f6f8fa', 'on-background': '#1f2328', 'surface': '#f6f8fa', 'on-surface': '#1f2328', 'surface-variant': '#eaeef2', 'on-surface-variant': '#59636e',
+          'surface-dim': '#d1d9e0', 'surface-bright': '#ffffff', 'surface-container-lowest': '#ffffff', 'surface-container-low': '#eff2f5', 'surface-container': '#e6eaef', 'surface-container-high': '#dde2e8', 'surface-container-highest': '#d1d9e0',
+          'outline': '#818b98', 'outline-variant': '#c9d1d9', 'inverse-surface': '#1f2328', 'inverse-on-surface': '#f6f8fa', 'inverse-primary': '#afb8c1', 'surface-tint': '#24292f' },
+        dark: { 'primary': '#e6edf3', 'on-primary': '#0d1117', 'primary-container': '#30363d', 'on-primary-container': '#e6edf3', 'secondary': '#b1bac4', 'on-secondary': '#0d1117', 'secondary-container': '#262c36', 'on-secondary-container': '#e6edf3',
+          'tertiary': '#9198a1', 'on-tertiary': '#0d1117', 'tertiary-container': '#21262d', 'on-tertiary-container': '#e6edf3', 'background': '#0d1117', 'on-background': '#e6edf3', 'surface': '#0d1117', 'on-surface': '#e6edf3', 'surface-variant': '#21262d', 'on-surface-variant': '#9198a1',
+          'surface-dim': '#010409', 'surface-bright': '#30363d', 'surface-container-lowest': '#010409', 'surface-container-low': '#161b22', 'surface-container': '#1c2128', 'surface-container-high': '#262c36', 'surface-container-highest': '#30363d',
+          'outline': '#6e7681', 'outline-variant': '#3d444d', 'inverse-surface': '#e6edf3', 'inverse-on-surface': '#1f2328', 'inverse-primary': '#30363d', 'surface-tint': '#e6edf3' }
+      };
+      function ghgApply() {
+        let el = document.getElementById('ghGray');
+        if (state.variant !== 'mono') { if (el) el.remove(); return; }
+        const dark = state.mode === 'dark' || (state.mode === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        if (!el) { el = document.createElement('style'); el.id = 'ghGray'; document.head.appendChild(el); }
+        el.textContent = ':root{' + Object.entries(GHG[dark ? 'dark' : 'light']).map(([k, v]) => `--md-sys-color-${k}:${v} !important;`).join('') + `color-scheme:${dark ? 'dark' : 'light'}}` +
+          'md-list{background:var(--md-sys-color-surface-container);border-radius:28px}md-list[flat]{background:transparent}md-list-item{color:var(--md-sys-color-on-surface)}md-list-item md-icon,md-list-item svg{color:var(--md-sys-color-on-surface-variant)}md-list-item [slot=supporting-text]{color:var(--md-sys-color-on-surface-variant)}';
+      }
+      document.documentElement.addEventListener('mate-theme-change', () => ghgApply());
+      window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => ghgApply());
+
       const CE = {
+        v() { return state.variant === 'mono' ? 'tonal' : state.variant; },
         tinted: false,
         apply(seed) {
           const M = window.MateCha;
           if (!M) return;
-          M.setSeed(seed || state.seed, state.variant);
+          M.setSeed(seed || state.seed, CE.v());
           M.setDark(state.mode === 'auto' ? 'auto' : state.mode === 'dark');
-          setTimeout(() => CE.syncUI(), 60);
+          ghgApply(); setTimeout(() => { ghgApply(); CE.syncUI(); }, 60);
         },
         setSeed(hex) {
           state.seed = hex; storage.set('gittle_seed', hex);
@@ -1891,12 +1915,12 @@
         setVariant(v) { state.variant = v; storage.set('gittle_variant', v); CE.apply(); },
         setMode(m) { state.mode = m; storage.set('gittle_mode', m); CE.apply(); },
         async tintFrom(url) {
-          if (!state.tint || !window.MateCha) return;
+          if (!state.tint || !window.MateCha || state.variant === 'mono') return;
           const hex = await avatarColor(url);
-          if (hex) { CE.tinted = true; window.MateCha.setSeed(hex, state.variant); }
+          if (hex) { CE.tinted = true; window.MateCha.setSeed(hex, CE.v()); }
         },
         untint() {
-          if (CE.tinted && window.MateCha) { CE.tinted = false; window.MateCha.setSeed(state.seed, state.variant); }
+          if (CE.tinted && window.MateCha) { CE.tinted = false; window.MateCha.setSeed(state.seed, CE.v()); }
         },
         syncUI() {
           if (!$('ceSeedInput')) return;
@@ -1993,6 +2017,7 @@
 
       // ================= v2: SEARCH SITE =================
       Object.assign(EN, {
+        'Material You モノクローム': 'Material You monochrome', 'シックなGithubファン向け': 'For chic GitHub fans',
         'ツール': 'Tools', '新しいリポジトリ': 'New repository', 'ログインに戻る': 'Back to sign in',
         '戻る': 'Back', 'このアプリの情報': 'App info', 'トークンの作成方法': 'How to create a token', '本人確認のみに使います。書き込み権限は不要です。': 'Used only to verify who you are. No write access needed.', '表示言語': 'Display language', '配色とモード': 'Colors and mode', '配色・モード': 'Colors and mode', '日本語 / English': 'Japanese / English', 'トークンとレート制限': 'Token and rate limit', 'お気に入り・初期化': 'Favorites and reset', 'お気に入りと初期化': 'Favorites and reset', '動きの演出': 'Motion effects', '開発者とUIライブラリ': 'Developer and UI library',
         'ゲスト': 'Guest', 'ログインするとスターやおすすめが見られます': 'Sign in to see your stars and picks', 'GitHubでログイン': 'Sign in with GitHub', 'プロフィールを開く': 'Open profile',
@@ -2252,6 +2277,7 @@
         $('wzSkip').classList.toggle('hidden', WZ.i === WZ.n - 1);
         $('wzNext').querySelector('md-icon').textContent = WZ.i === WZ.n - 1 ? 'check' : 'arrow_forward';
         $('wzHello').textContent = greet();
+        $('wzGhGray').toggleAttribute('selected', state.variant === 'mono');
         $('wzLang').setAttribute('label', LL('日本語 (日本)', 'English'));
         $('wzSeeds').innerHTML = PRESETS.map(seedDot).join('');
         document.querySelectorAll('#wzMode md-segmented-button').forEach((b) => { const on = b.dataset.v === state.mode; b.toggleAttribute('selected', on); b.selected = on; });
@@ -2270,6 +2296,7 @@
         $('wzSkip').addEventListener('click', wzFinish);
         $('wzInfo').addEventListener('click', () => notify('Gittle: GitHubの検索・発見ツール'));
         $('wzLang').addEventListener('click', () => { setLang(state.lang === 'en' ? 'ja' : 'en'); wzRender(); });
+        $('wzGhGray').addEventListener('click', () => setTimeout(() => CE.setVariant(($('wzGhGray').hasAttribute('selected') || $('wzGhGray').selected) ? 'mono' : 'expressive'), 0));
         $('wzSeeds').addEventListener('click', (e) => { const d = e.target.closest('.seed-dot'); if (d) { CE.setSeed(d.dataset.hex); setTimeout(wzRender, 80); } });
         document.querySelectorAll('#wzMode md-segmented-button').forEach((b) => b.addEventListener('click', () => { CE.setMode(b.dataset.v); }));
         $('wzInterests').innerHTML = '';
@@ -2457,7 +2484,7 @@
 
         // Random Discover FABs
         document.getElementById('railDiscoverFab').addEventListener('click', () => { document.getElementById('githubTokenInput').value = state.token || ''; CE.syncUI(); showView('settings', true); });
-        document.getElementById('mobileDiscoverFab').addEventListener('click', discoverRandomDev);
+        document.getElementById('mobileDiscoverFab').addEventListener('click', () => { document.getElementById('githubTokenInput').value = state.token || ''; CE.syncUI(); showView('settings', true); });
 
         // Explore Search Bar
         const exploreBar = document.getElementById('exploreSearchBar');
